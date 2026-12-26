@@ -137,3 +137,19 @@ export function percentOf(part: Cents, total: Cents): number {
   if (total === 0) return 0;
   return Math.round((part * 100) / total);
 }
+
+/**
+ * Pesos enteros para sugerencias y estimados (cuánto apartar, promedios, "≈ al mes"):
+ * los centavos ahí solo estorban. Los montos reales (pagos, deudas) no se redondean.
+ */
+export function ceilPesos(cents: Cents): Cents {
+  return Math.ceil(cents / 100) * 100;
+}
+
+export function floorPesos(cents: Cents): Cents {
+  return Math.floor(cents / 100) * 100;
+}
+
+export function roundPesos(cents: Cents): Cents {
+  return Math.round(cents / 100) * 100;
+}

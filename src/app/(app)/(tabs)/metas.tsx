@@ -30,7 +30,7 @@ import {
 } from '@/lib/finance';
 import { usePlan } from '@/lib/plan';
 import { canAddGoal, freeGoalsLabel } from '@/lib/planConfig';
-import { fontSize, spacing, useTheme } from '@/theme';
+import { fontSize, radius, spacing, useTheme } from '@/theme';
 import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 
 export default function Metas() {
@@ -55,7 +55,7 @@ export default function Metas() {
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
         <T variant="title">Metas</T>
-        <GuideTarget id="metas.nueva">
+        <GuideTarget id="metas.nueva" shape={radius.md}>
           <Button
             title="Nueva"
             icon={canAdd ? 'add' : 'lock-closed'}

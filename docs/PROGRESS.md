@@ -62,3 +62,11 @@ El botón aparece solo cuando Google ya está activado.
 - **PostHog**: crea la llave y ponla en `.env` y en expo.dev (entorno preview). Pasos en [docs/ANALITICA_Y_ERRORES.md](ANALITICA_Y_ERRORES.md).
 - **Sentry**: crea la cuenta gratis, el proyecto React Native y copia el DSN a los mismos dos lugares. Mismo documento.
 - Después: `npm run publicar`, o pídemelo.
+
+## Guías: spotlight nuevo y cobertura completa (26/12/2026)
+
+| Cambio | Estado |
+| --- | --- |
+| Spotlight: hueco con la forma del elemento, anillo de luz, flecha, transición suave (7 pruebas de geometría) | ✅ probado en web: claro, oscuro y letra grande |
+| Guías para todas las pantallas y funciones (21 + guía de Pro; tabla en docs/GUIAS.md) | ✅ |
+| Pesos enteros en sugerencias ("Aparta $885", no "$884.62") | ✅ |

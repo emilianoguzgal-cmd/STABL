@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { ProGate } from '@/components/ProLocked';
 import { Banner, Button, Card, OptionPill, Row, Screen, Segmented, T } from '@/components/ui';
 import { exportExcel, exportMonthPdf } from '@/features/export/service';
@@ -25,6 +26,7 @@ function ExportOptions() {
   const [scope, setScope] = useState<'mes' | 'todo'>('mes');
   const [busy, setBusy] = useState<'pdf' | 'excel' | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useGuide('exportar', true);
 
   const run = async (kind: 'pdf' | 'excel') => {
     setBusy(kind);
@@ -65,40 +67,44 @@ function ExportOptions() {
         ))}
       </Row>
 
-      <Card style={{ gap: spacing.sm }}>
-        <T variant="subtitle">Resumen en PDF</T>
-        <T variant="caption">
-          Ingresos, gastos por categoría y movimientos de {monthLabel(month)}.
-        </T>
-        <Button
-          title="Crear PDF"
-          icon="document-text-outline"
-          onPress={() => run('pdf')}
-          loading={busy === 'pdf'}
-          disabled={busy !== null}
-        />
-      </Card>
+      <GuideTarget id="exportar.pdf">
+        <Card style={{ gap: spacing.sm }}>
+          <T variant="subtitle">Resumen en PDF</T>
+          <T variant="caption">
+            Ingresos, gastos por categoría y movimientos de {monthLabel(month)}.
+          </T>
+          <Button
+            title="Crear PDF"
+            icon="document-text-outline"
+            onPress={() => run('pdf')}
+            loading={busy === 'pdf'}
+            disabled={busy !== null}
+          />
+        </Card>
+      </GuideTarget>
 
-      <Card style={{ gap: spacing.sm }}>
-        <T variant="subtitle">Movimientos en Excel</T>
-        <Segmented
-          options={[
-            { value: 'mes', label: 'Ese mes' },
-            { value: 'todo', label: 'Todos' },
-          ]}
-          value={scope}
-          onChange={setScope}
-        />
-        <T variant="caption">Con fecha, categoría, monto en pesos y moneda original.</T>
-        <Button
-          title="Crear Excel"
-          icon="grid-outline"
-          variant="secondary"
-          onPress={() => run('excel')}
-          loading={busy === 'excel'}
-          disabled={busy !== null}
-        />
-      </Card>
+      <GuideTarget id="exportar.excel">
+        <Card style={{ gap: spacing.sm }}>
+          <T variant="subtitle">Movimientos en Excel</T>
+          <Segmented
+            options={[
+              { value: 'mes', label: 'Ese mes' },
+              { value: 'todo', label: 'Todos' },
+            ]}
+            value={scope}
+            onChange={setScope}
+          />
+          <T variant="caption">Con fecha, categoría, monto en pesos y moneda original.</T>
+          <Button
+            title="Crear Excel"
+            icon="grid-outline"
+            variant="secondary"
+            onPress={() => run('excel')}
+            loading={busy === 'excel'}
+            disabled={busy !== null}
+          />
+        </Card>
+      </GuideTarget>
       <T variant="caption" align="center">
         Se abre el menú para compartir: guárdalo en Archivos, mándalo por WhatsApp o correo.
       </T>

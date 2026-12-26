@@ -66,7 +66,7 @@ import {
   todayIn,
   type CardDue,
 } from '@/lib/finance';
-import { fontSize, spacing, useTheme } from '@/theme';
+import { fontSize, radius, spacing, useTheme } from '@/theme';
 import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 
 export default function Inicio() {
@@ -288,12 +288,12 @@ export default function Inicio() {
         </Row>
       }
     >
-      <GuideTarget id="inicio.saldo">
+      <GuideTarget id="inicio.saldo" shape={radius.xl}>
         <SaldoCard
           summary={summary}
           periodEnd={period.end_date}
           footer={
-            <GuideTarget id="inicio.cuenta">
+            <GuideTarget id="inicio.cuenta" shape={radius.md}>
               <Pressable
                 onPress={() => router.push('/por-pagar')}
                 accessibilityRole="button"

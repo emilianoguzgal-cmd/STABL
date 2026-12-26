@@ -1,4 +1,4 @@
-import { sumCents, type Cents } from '../money';
+import { roundPesos, sumCents, type Cents } from '../money';
 import { monthStep, nextDueDate } from './schedule';
 import type { FinanceTemplate, FinanceTransaction, ISODate } from './types';
 
@@ -48,7 +48,7 @@ export function subscriptionsSummary(
         name: t.name,
         amount: t.amount,
         nextCharge,
-        monthly: Math.round(annual / 12),
+        monthly: roundPesos(annual / 12),
         annual,
         isAutopay: t.isAutopay ?? false,
         priceChange,
@@ -56,5 +56,5 @@ export function subscriptionsSummary(
     })
     .sort((a, b) => ((a.nextCharge ?? '9') < (b.nextCharge ?? '9') ? -1 : 1));
   const totalAnnual = sumCents(items.map((i) => i.annual));
-  return { items, totalAnnual, totalMonthly: Math.round(totalAnnual / 12) };
+  return { items, totalAnnual, totalMonthly: roundPesos(totalAnnual / 12) };
 }

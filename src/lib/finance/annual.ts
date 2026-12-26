@@ -1,4 +1,4 @@
-import { divCeil, type Cents } from '../money';
+import { ceilPesos, divCeil, floorPesos, type Cents } from '../money';
 import { clampedDate, parseISODate } from './dates';
 import { countPeriodsUntil } from './period';
 import type { ISODate, PeriodConfig, PeriodRange } from './types';
@@ -38,7 +38,8 @@ export function annualPlan(args: {
   const missing = Math.max(0, args.amount - saved);
   const remainingAtStart = Math.max(0, args.amount - args.savedBefore);
   const periodsLeft = Math.max(1, countPeriodsUntil(args.config, args.today, args.dueDate));
-  const target = divCeil(remainingAtStart, periodsLeft);
+  // Pesos enteros hacia arriba (sugerencia: sin centavos)
+  const target = ceilPesos(divCeil(remainingAtStart, periodsLeft));
   return {
     periodsLeft,
     target,
@@ -73,7 +74,8 @@ export const DEFAULT_SPLIT: SplitPercents = { deudas: 40, metas: 30, colchon: 20
  * (centavos o porcentaje sin asignar) se queda en "gusto" (libre).
  */
 export function splitExtra(amount: Cents, pct: SplitPercents): SplitAmounts {
-  const part = (p: number) => Math.floor((amount * Math.max(0, p)) / 100);
+  // Cada parte en pesos enteros; lo que sobra (centavos incluidos) se queda libre
+  const part = (p: number) => floorPesos(Math.floor((amount * Math.max(0, p)) / 100));
   const deudas = part(pct.deudas);
   const metas = part(pct.metas);
   const colchon = part(pct.colchon);

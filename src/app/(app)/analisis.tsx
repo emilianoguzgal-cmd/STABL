@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { MonthBars, SparkBars } from '@/components/charts';
 import { LoadState } from '@/components/LoadState';
 import { Money } from '@/components/Money';
@@ -72,6 +73,7 @@ function Analysis() {
     };
   }, [cs.profile, cs.period, cs.today, recent.data, templates.data]);
 
+  useGuide('analisis', !!data && !!categories.data);
   if (!data || !categories.data) return <LoadState />;
   const { trend, compare, bills, noun } = data;
   const cat = (id: string) => categories.data?.find((c) => c.id === id);
@@ -96,91 +98,100 @@ function Analysis() {
   return (
     <>
       <SectionTitle>Esta {noun} vs la anterior</SectionTitle>
-      <Card style={{ gap: spacing.sm }}>
-        <T variant="caption">
-          Primeros {compare.days} {compare.days === 1 ? 'día' : 'días'} de cada {noun}
-        </T>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-          <View>
-            <T variant="caption">Esta</T>
-            <Money cents={compare.current} size={fontSize.xl} weight="800" />
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <T variant="caption">Anterior</T>
-            <Money cents={compare.previous} size={fontSize.lg} />
-          </View>
-        </Row>
-        {compare.changePct !== null && diff !== 0 ? (
-          <Row gap={spacing.xs}>
-            <Icon
-              name={diff > 0 ? 'arrow-up' : 'arrow-down'}
-              size={16}
-              color={diff > 0 ? colors.warning : colors.positive}
-            />
-            <T>
-              Gastas {money(Math.abs(diff))} {diff > 0 ? 'más' : 'menos'} (
-              {Math.abs(compare.changePct)}%)
-            </T>
+      <GuideTarget id="analisis.comparar">
+        <Card style={{ gap: spacing.sm }}>
+          <T variant="caption">
+            Primeros {compare.days} {compare.days === 1 ? 'día' : 'días'} de cada {noun}
+          </T>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <View>
+              <T variant="caption">Esta</T>
+              <Money cents={compare.current} size={fontSize.xl} weight="800" />
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <T variant="caption">Anterior</T>
+              <Money cents={compare.previous} size={fontSize.lg} />
+            </View>
           </Row>
-        ) : compare.previous === 0 ? (
-          <T variant="caption">Aún no hay {noun} anterior para comparar.</T>
-        ) : (
-          <T>Igual que la anterior</T>
-        )}
-      </Card>
+          {compare.changePct !== null && diff !== 0 ? (
+            <Row gap={spacing.xs}>
+              <Icon
+                name={diff > 0 ? 'arrow-up' : 'arrow-down'}
+                size={16}
+                color={diff > 0 ? colors.warning : colors.positive}
+              />
+              <T>
+                Gastas {money(Math.abs(diff))} {diff > 0 ? 'más' : 'menos'} (
+                {Math.abs(compare.changePct)}%)
+              </T>
+            </Row>
+          ) : compare.previous === 0 ? (
+            <T variant="caption">Aún no hay {noun} anterior para comparar.</T>
+          ) : (
+            <T>Igual que la anterior</T>
+          )}
+        </Card>
+      </GuideTarget>
 
       {changes.length > 0 ? (
         <>
           <SectionTitle>Lo que más cambió</SectionTitle>
-          <Card style={{ paddingVertical: spacing.xs }}>
-            {changes.map((c, i) => {
-              const k = cat(c.categoryId);
-              const up = c.diff > 0;
-              return (
-                <View key={c.categoryId}>
-                  {i > 0 ? <Divider /> : null}
-                  <Row gap={spacing.md} style={{ paddingVertical: spacing.sm }}>
-                    <CategoryIcon icon={k?.icon ?? 'pricetag'} color={k?.color ?? colors.primary} />
-                    <View style={{ flex: 1 }}>
-                      <T style={{ fontWeight: '700' }} numberOfLines={2}>
-                        {catName(c.categoryId)}
-                      </T>
-                      <T variant="caption">
-                        {money(c.previous)} → {money(c.current)}
-                      </T>
-                    </View>
-                    <Row gap={4}>
-                      <Icon
-                        name={up ? 'arrow-up' : 'arrow-down'}
-                        size={14}
-                        color={up ? colors.warning : colors.positive}
+          <GuideTarget id="analisis.cambios">
+            <Card style={{ paddingVertical: spacing.xs }}>
+              {changes.map((c, i) => {
+                const k = cat(c.categoryId);
+                const up = c.diff > 0;
+                return (
+                  <View key={c.categoryId}>
+                    {i > 0 ? <Divider /> : null}
+                    <Row gap={spacing.md} style={{ paddingVertical: spacing.sm }}>
+                      <CategoryIcon
+                        icon={k?.icon ?? 'pricetag'}
+                        color={k?.color ?? colors.primary}
                       />
-                      <T style={{ fontWeight: '700' }}>
-                        {up ? '+' : '−'}
-                        {money(Math.abs(c.diff))}
-                      </T>
+                      <View style={{ flex: 1 }}>
+                        <T style={{ fontWeight: '700' }} numberOfLines={2}>
+                          {catName(c.categoryId)}
+                        </T>
+                        <T variant="caption">
+                          {money(c.previous)} → {money(c.current)}
+                        </T>
+                      </View>
+                      <Row gap={4}>
+                        <Icon
+                          name={up ? 'arrow-up' : 'arrow-down'}
+                          size={14}
+                          color={up ? colors.warning : colors.positive}
+                        />
+                        <T style={{ fontWeight: '700' }}>
+                          {up ? '+' : '−'}
+                          {money(Math.abs(c.diff))}
+                        </T>
+                      </Row>
                     </Row>
-                  </Row>
-                </View>
-              );
-            })}
-          </Card>
+                  </View>
+                );
+              })}
+            </Card>
+          </GuideTarget>
         </>
       ) : null}
 
       {hasSpend ? (
         <>
           <SectionTitle>Últimos 6 meses</SectionTitle>
-          <Card>
-            <MonthBars
-              values={trend.monthTotals}
-              labels={trend.months.map((m) => m.label)}
-              average={trend.average}
-              format={money}
-              speak={spoken}
-              title="Gasto por mes"
-            />
-          </Card>
+          <GuideTarget id="analisis.meses">
+            <Card>
+              <MonthBars
+                values={trend.monthTotals}
+                labels={trend.months.map((m) => m.label)}
+                average={trend.average}
+                format={money}
+                speak={spoken}
+                title="Gasto por mes"
+              />
+            </Card>
+          </GuideTarget>
 
           <SectionTitle>Por categoría</SectionTitle>
           <Card style={{ paddingVertical: spacing.xs }}>

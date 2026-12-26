@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { LoadState } from '@/components/LoadState';
 import { Money } from '@/components/Money';
 import { ProGate } from '@/components/ProLocked';
@@ -24,7 +25,7 @@ import { useCurrentSummary } from '@/features/data/useSummary';
 import { SPLIT_GOAL_NAMES, applySplit } from '@/features/goals/split';
 import { useMoneyText } from '@/features/privacy';
 import { DEFAULT_SPLIT, splitExtra, type SplitPercents } from '@/lib/finance';
-import { fontSize, spacing, useTheme } from '@/theme';
+import { fontSize, spacing, useTheme, radius } from '@/theme';
 
 const ROWS: { key: keyof SplitPercents; label: string; hint: string }[] = [
   { key: 'deudas', label: 'Tarjetas o deudas', hint: 'Para pagarlas' },
@@ -59,6 +60,7 @@ function Split() {
   const [error, setError] = useState<string | null>(null);
 
   const amount = Number.parseInt(monto ?? '', 10);
+  useGuide('reparto', !!cs.period && !!goals.data && Number.isSafeInteger(amount) && amount > 0);
   if (!cs.period || !goals.data) return <LoadState />;
   if (!Number.isSafeInteger(amount) || amount <= 0)
     return <Banner tone="warning" icon="alert-circle" title="Falta el monto" />;
@@ -104,40 +106,44 @@ function Split() {
         <T variant="label">Te llegaron</T>
         <Money cents={amount} size={fontSize.xxl} weight="800" />
       </Card>
-      <Card style={{ paddingVertical: spacing.xs }}>
-        {ROWS.map((r, i) => (
-          <View key={r.key}>
-            {i > 0 ? <Divider /> : null}
-            <Row style={{ paddingVertical: spacing.sm }}>
-              <View style={{ flex: 1 }}>
-                <T style={{ fontWeight: '700' }}>{r.label}</T>
-                <T variant="caption">{r.hint}</T>
-                <Money
-                  cents={
-                    r.key === 'gusto' ? Math.floor((amount * pct.gusto) / 100) : amounts[r.key]
-                  }
-                  size={fontSize.md}
+      <GuideTarget id="reparto.propuesta">
+        <Card style={{ paddingVertical: spacing.xs }}>
+          {ROWS.map((r, i) => (
+            <View key={r.key}>
+              {i > 0 ? <Divider /> : null}
+              <Row style={{ paddingVertical: spacing.sm }}>
+                <View style={{ flex: 1 }}>
+                  <T style={{ fontWeight: '700' }}>{r.label}</T>
+                  <T variant="caption">{r.hint}</T>
+                  <Money
+                    cents={
+                      r.key === 'gusto' ? Math.floor((amount * pct.gusto) / 100) : amounts[r.key]
+                    }
+                    size={fontSize.md}
+                  />
+                </View>
+                <IconButton
+                  icon="remove-circle-outline"
+                  label={`Menos a ${r.label}`}
+                  color={colors.link}
+                  disabled={pct[r.key] <= 0}
+                  onPress={() => change(r.key, -5)}
                 />
-              </View>
-              <IconButton
-                icon="remove-circle-outline"
-                label={`Menos a ${r.label}`}
-                color={colors.link}
-                disabled={pct[r.key] <= 0}
-                onPress={() => change(r.key, -5)}
-              />
-              <T style={{ fontWeight: '700', minWidth: 44, textAlign: 'center' }}>{pct[r.key]}%</T>
-              <IconButton
-                icon="add-circle-outline"
-                label={`Más a ${r.label}`}
-                color={colors.link}
-                disabled={total >= 100}
-                onPress={() => change(r.key, 5)}
-              />
-            </Row>
-          </View>
-        ))}
-      </Card>
+                <T style={{ fontWeight: '700', minWidth: 44, textAlign: 'center' }}>
+                  {pct[r.key]}%
+                </T>
+                <IconButton
+                  icon="add-circle-outline"
+                  label={`Más a ${r.label}`}
+                  color={colors.link}
+                  disabled={total >= 100}
+                  onPress={() => change(r.key, 5)}
+                />
+              </Row>
+            </View>
+          ))}
+        </Card>
+      </GuideTarget>
       {total < 100 ? (
         <T variant="caption" align="center">
           {100 - total}% sin asignar: se queda en tu Saldo libre
@@ -158,12 +164,14 @@ function Split() {
           </Row>
         </>
       ) : null}
-      <Button
-        title={`Apartar ${money(amounts.deudas + amounts.metas + amounts.colchon)}`}
-        icon="checkmark-circle"
-        onPress={apply}
-        loading={busy}
-      />
+      <GuideTarget id="reparto.apartar" shape={radius.md}>
+        <Button
+          title={`Apartar ${money(amounts.deudas + amounts.metas + amounts.colchon)}`}
+          icon="checkmark-circle"
+          onPress={apply}
+          loading={busy}
+        />
+      </GuideTarget>
       <Button title="Ahora no" variant="ghost" onPress={() => router.back()} />
     </>
   );

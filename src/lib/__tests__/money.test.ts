@@ -70,3 +70,16 @@ describe('money', () => {
     expect(() => formatMoney(1.5)).toThrow();
   });
 });
+
+describe('pesos enteros para sugerencias', () => {
+  it('redondea hacia arriba, abajo o al más cercano', () => {
+    const { ceilPesos, floorPesos, roundPesos } =
+      jest.requireActual<typeof import('../money')>('../money');
+    expect(ceilPesos(88462)).toBe(88500);
+    expect(ceilPesos(88500)).toBe(88500);
+    expect(ceilPesos(0)).toBe(0);
+    expect(floorPesos(617284)).toBe(617200);
+    expect(roundPesos(8325)).toBe(8300);
+    expect(roundPesos(8350)).toBe(8400);
+  });
+});

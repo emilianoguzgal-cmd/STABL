@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { LoadState } from '@/components/LoadState';
 import { Money } from '@/components/Money';
 import { ProLocked } from '@/components/ProLocked';
@@ -17,13 +18,14 @@ import {
   T,
 } from '@/components/ui';
 import { useShared } from '@/features/shared/hooks';
-import { spacing, useTheme } from '@/theme';
+import { spacing, useTheme, radius } from '@/theme';
 
 /** Tus grupos compartidos (casa, viaje, pareja). */
 export default function Compartidos() {
   const router = useRouter();
   const { colors } = useTheme();
   const shared = useShared();
+  useGuide('compartidos', !shared.loading);
   if (shared.loading) return <LoadState />;
   const active = shared.groups.filter((g) => !g.group.is_archived);
   const archived = shared.groups.filter((g) => g.group.is_archived);
@@ -65,24 +67,28 @@ export default function Compartidos() {
           body="Casa, viaje o pareja: anoten quién pagó y la app calcula quién debe a quién."
         />
       ) : null}
-      {active.length > 0 ? <Card style={{ paddingVertical: 0 }}>{active.map(row)}</Card> : null}
+      {active.length > 0 ? (
+        <GuideTarget id="compartidos.lista">
+          <Card style={{ paddingVertical: 0 }}>{active.map(row)}</Card>
+        </GuideTarget>
+      ) : null}
 
       {shared.canAdd ? (
         <Row>
-          <View style={{ flex: 1 }}>
+          <GuideTarget id="compartidos.nuevo" shape={radius.md} style={{ flex: 1 }}>
             <Button
               title="Nuevo grupo"
               icon="add"
               onPress={() => router.push('/compartidos/nuevo')}
             />
-          </View>
-          <View style={{ flex: 1 }}>
+          </GuideTarget>
+          <GuideTarget id="compartidos.codigo" shape={radius.md} style={{ flex: 1 }}>
             <Button
               title="Tengo código"
               variant="secondary"
               onPress={() => router.push('/compartidos/unirse')}
             />
-          </View>
+          </GuideTarget>
         </Row>
       ) : (
         <ProLocked

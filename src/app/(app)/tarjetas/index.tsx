@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { LoadState } from '@/components/LoadState';
 import { Money } from '@/components/Money';
 import { ProGate } from '@/components/ProLocked';
@@ -27,7 +28,7 @@ import {
   statementCutFor,
   todayIn,
 } from '@/lib/finance';
-import { spacing, useTheme } from '@/theme';
+import { spacing, useTheme, radius } from '@/theme';
 
 /** Tarjetas de crédito (Pro): cuánto pagar y cuándo, y lo que llevas en el estado abierto. */
 export default function Tarjetas() {
@@ -49,6 +50,7 @@ function CardsList() {
   const today = todayIn(profile.data?.timezone);
   const state = useCardsState(today);
 
+  useGuide('tarjetas', !state.loading && !state.error);
   if (state.loading) return <LoadState />;
   if (state.error)
     return <EmptyState icon="cloud-offline" title="No pudimos cargar tus tarjetas" />;
@@ -62,66 +64,76 @@ function CardsList() {
 
   return (
     <>
-      {active.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon="card"
-            title="Agrega tu tarjeta"
-            body="Te decimos cuánto pagar y antes de qué día."
-          />
-        </Card>
-      ) : (
-        active.map(({ row, card, statements }) => {
-          const toPay = nextStatementToPay(statements.filter((s) => s.cutDate < today));
-          const open = statements.find((s) => s.cutDate === statementCutFor(card.cutDay, today));
-          const chip = toPay ? dueChip(toPay.dueDate, today) : null;
-          return (
-            <Card
-              key={row.id}
-              style={{ gap: spacing.sm }}
-              onPress={() => router.push({ pathname: '/tarjetas/[id]', params: { id: row.id } })}
-              accessibilityLabel={`Tarjeta ${row.name}${toPay ? `, paga ${spoken(toPay.total)} antes del ${formatShortDate(toPay.dueDate)}` : ', al corriente'}`}
-            >
-              <Row gap={spacing.md}>
-                <CategoryIcon icon="card" color={colors.primary} size={44} />
-                <View style={{ flex: 1 }}>
-                  <T style={{ fontWeight: '700' }} numberOfLines={2}>
-                    {row.name}
-                  </T>
-                  {row.bank ? <T variant="caption">{row.bank}</T> : null}
-                </View>
-                {chip ? <Chip label={chip.label} tone={chip.tone} /> : null}
-              </Row>
-              {toPay ? (
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <T>Paga antes del {formatShortDate(toPay.dueDate)}</T>
-                  <Money cents={toPay.total} weight="800" />
+      <GuideTarget id="tarjetas.lista" style={{ gap: spacing.md }}>
+        {active.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon="card"
+              title="Agrega tu tarjeta"
+              body="Te decimos cuánto pagar y antes de qué día."
+            />
+          </Card>
+        ) : (
+          active.map(({ row, card, statements }) => {
+            const toPay = nextStatementToPay(statements.filter((s) => s.cutDate < today));
+            const open = statements.find((s) => s.cutDate === statementCutFor(card.cutDay, today));
+            const chip = toPay ? dueChip(toPay.dueDate, today) : null;
+            return (
+              <Card
+                key={row.id}
+                style={{ gap: spacing.sm }}
+                onPress={() => router.push({ pathname: '/tarjetas/[id]', params: { id: row.id } })}
+                accessibilityLabel={`Tarjeta ${row.name}${toPay ? `, paga ${spoken(toPay.total)} antes del ${formatShortDate(toPay.dueDate)}` : ', al corriente'}`}
+              >
+                <Row gap={spacing.md}>
+                  <CategoryIcon icon="card" color={colors.primary} size={44} />
+                  <View style={{ flex: 1 }}>
+                    <T style={{ fontWeight: '700' }} numberOfLines={2}>
+                      {row.name}
+                    </T>
+                    {row.bank ? <T variant="caption">{row.bank}</T> : null}
+                  </View>
+                  {chip ? <Chip label={chip.label} tone={chip.tone} /> : null}
                 </Row>
-              ) : (
-                <T variant="caption">Al corriente</T>
-              )}
-              {open ? (
-                <T variant="caption">
-                  Llevas {money(open.total)} · corta el {formatShortDate(open.cutDate)}
-                </T>
-              ) : null}
-            </Card>
-          );
-        })
-      )}
+                {toPay ? (
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <T>Paga antes del {formatShortDate(toPay.dueDate)}</T>
+                    <Money cents={toPay.total} weight="800" />
+                  </Row>
+                ) : (
+                  <T variant="caption">Al corriente</T>
+                )}
+                {open ? (
+                  <T variant="caption">
+                    Llevas {money(open.total)} · corta el {formatShortDate(open.cutDate)}
+                  </T>
+                ) : null}
+              </Card>
+            );
+          })
+        )}
+      </GuideTarget>
 
-      <Button title="Agregar tarjeta" icon="add" onPress={() => router.push('/tarjetas/editar')} />
+      <GuideTarget id="tarjetas.nueva" shape={radius.md}>
+        <Button
+          title="Agregar tarjeta"
+          icon="add"
+          onPress={() => router.push('/tarjetas/editar')}
+        />
+      </GuideTarget>
 
       {msi.plans.length > 0 ? (
-        <Card style={{ paddingVertical: 0 }}>
-          <ListItem
-            title="Meses sin intereses"
-            subtitle={`${money(msi.monthlyTotal)} al mes`}
-            left={<CategoryIcon icon="calendar" color={colors.primary} />}
-            onPress={() => router.push('/tarjetas/msi')}
-            chevron
-          />
-        </Card>
+        <GuideTarget id="tarjetas.msi">
+          <Card style={{ paddingVertical: 0 }}>
+            <ListItem
+              title="Meses sin intereses"
+              subtitle={`${money(msi.monthlyTotal)} al mes`}
+              left={<CategoryIcon icon="calendar" color={colors.primary} />}
+              onPress={() => router.push('/tarjetas/msi')}
+              chevron
+            />
+          </Card>
+        </GuideTarget>
       ) : null}
     </>
   );

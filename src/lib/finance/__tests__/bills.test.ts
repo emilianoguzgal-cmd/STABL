@@ -179,3 +179,15 @@ describe('re-estimar recibos pendientes después de pagar uno', () => {
     expect(reestimatePendingBills({ template: luz, transactions: txs })).toEqual([]);
   });
 });
+
+describe('estimado en pesos enteros', () => {
+  it('el promedio se redondea al peso (es un estimado)', () => {
+    const history = billHistoryOf('luz', [
+      paid('2026-07-20', 400),
+      paid('2026-09-20', 450),
+      paid('2026-11-20', 471),
+    ]);
+    // (400 + 450 + 471) / 3 = 440.33 → $440
+    expect(estimateBill({ dueDate: '2027-01-20', history, fallback: pesos(400) })).toBe(pesos(440));
+  });
+});

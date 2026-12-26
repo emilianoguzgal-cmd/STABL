@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  Animated,
   Modal,
   Pressable,
   useWindowDimensions,
@@ -18,9 +19,12 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Button, Row, T } from '@/components/ui';
 import { track } from '@/lib/analytics';
+import { useIsPro } from '@/lib/plan';
 import { useReducedMotion } from '@/lib/useReducedMotion';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -29,21 +33,46 @@ import {
   advanceGuide,
   isLastStep,
   parseSeen,
-  placeCard,
   serializeSeen,
   shouldShowGuide,
   stepLabel,
   type GuideId,
   type GuideProgress,
-  type Rect,
 } from './guides';
+import {
+  arrowOffset,
+  easeOutCubic,
+  holeFor,
+  inflate,
+  lerpHole,
+  placeCardForHole,
+  roundRectPath,
+  spotlightPath,
+  type Hole,
+  type TargetShape,
+} from './spotlight';
 
 const KEY = 'stabl.guides.v1';
 
 type ViewNode = ComponentRef<typeof View>;
 
+interface Registered {
+  node: ViewNode;
+  shape: TargetShape;
+}
+
+/** Anillo de luz: trazos cada vez más anchos y tenues alrededor del hueco (sin borde duro). */
+const RINGS = [
+  { by: 1, width: 2, opacity: 0.35 },
+  { by: 4, width: 5, opacity: 0.16 },
+  { by: 9, width: 8, opacity: 0.07 },
+] as const;
+
+const ARROW = 16;
+const MOVE_MS = 280;
+
 interface Ctx {
-  register: (id: string, node: ViewNode | null) => void;
+  register: (id: string, node: ViewNode | null, shape: TargetShape) => void;
   start: (id: GuideId) => void;
   reset: () => Promise<void>;
   /** Para otras guías (Pro): no encimar */
@@ -53,14 +82,21 @@ interface Ctx {
 const GuideContext = createContext<Ctx | null>(null);
 
 export function GuideProvider({ children }: { children: ReactNode }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const reduced = useReducedMotion();
-  const { height } = useWindowDimensions();
-  const nodes = useRef(new Map<string, ViewNode>());
+  const isPro = useIsPro();
+  const insets = useSafeAreaInsets();
+  const { width: screenW, height: screenH } = useWindowDimensions();
+  const nodes = useRef(new Map<string, Registered>());
   const [seen, setSeen] = useState<Set<string> | null>(null);
   const [progress, setProgress] = useState<GuideProgress | null>(null);
-  const [rect, setRect] = useState<Rect | null>(null);
+  /** Hueco final del paso actual (null: la tarjeta va al centro) */
+  const [hole, setHole] = useState<Hole | null>(null);
+  /** Hueco que se dibuja (se mueve suave de un paso al otro) */
+  const [shown, setShown] = useState<Hole | null>(null);
+  const shownRef = useRef<Hole | null>(null);
   const [cardHeight, setCardHeight] = useState(170);
+  const [fade] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
@@ -79,26 +115,64 @@ export function GuideProvider({ children }: { children: ReactNode }) {
 
   const start = useCallback(
     (id: GuideId) => {
-      if (!seen || progress || !shouldShowGuide(seen, id)) return;
+      if (!seen || progress || !shouldShowGuide(seen, id, isPro)) return;
       setProgress({ id, index: 0 });
     },
-    [seen, progress],
+    [seen, progress, isPro],
   );
 
   // Mide el elemento del paso actual
   useEffect(() => {
+    // En el siguiente cuadro: la pantalla ya se acomodó
+    const frame = requestAnimationFrame(() => {
+      const target = progress ? GUIDES[progress.id][progress.index]?.target : undefined;
+      const reg = target ? nodes.current.get(target) : undefined;
+      if (!reg) {
+        setHole(null);
+        return;
+      }
+      reg.node.measureInWindow((x: number, y: number, width: number, h: number) => {
+        const visible = h > 0 && width > 0 && y + h > 0 && y < screenH;
+        setHole(visible ? holeFor({ x, y, width, height: h }, reg.shape) : null);
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [progress, screenH]);
+
+  // El hueco viaja suave al siguiente elemento ("Reducir movimiento": salta directo)
+  useEffect(() => {
+    const from = shownRef.current;
+    const apply = (h: Hole | null) => {
+      shownRef.current = h;
+      setShown(h);
+    };
+    // Sin hueco anterior (o con "Reducir movimiento") aparece directo, en un solo cuadro
+    const duration = !hole || !from || reduced ? 0 : MOVE_MS;
+    let frame = 0;
+    const t0 = Date.now();
+    const tick = () => {
+      if (!hole || !from || duration === 0) {
+        apply(hole);
+        return;
+      }
+      const t = Math.min(1, (Date.now() - t0) / duration);
+      apply(lerpHole(from, hole, easeOutCubic(t)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [hole, reduced]);
+
+  // La tarjeta aparece con un fundido corto en cada paso
+  useEffect(() => {
     if (!progress) return;
-    const target = GUIDES[progress.id][progress.index]?.target;
-    const node = target ? nodes.current.get(target) : undefined;
-    if (!node) {
-      setRect(null);
+    if (reduced) {
+      fade.setValue(1);
       return;
     }
-    node.measureInWindow((x: number, y: number, width: number, h: number) => {
-      const visible = h > 0 && y + h > 0 && y < height;
-      setRect(visible ? { x, y, width, height: h } : null);
-    });
-  }, [progress, height]);
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+  }, [progress, reduced, fade]);
 
   const act = (action: 'next' | 'skip') => {
     if (!progress) return;
@@ -106,6 +180,8 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     if (!next) {
       markSeen(progress.id);
       if (action === 'next') track('guide_completed', { guide: progress.id });
+      shownRef.current = null;
+      setShown(null);
     }
     setProgress(next);
   };
@@ -115,8 +191,8 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     setSeen(new Set());
   }, []);
 
-  const register = useCallback((id: string, node: ViewNode | null) => {
-    if (node) nodes.current.set(id, node);
+  const register = useCallback((id: string, node: ViewNode | null, shape: TargetShape) => {
+    if (node) nodes.current.set(id, { node, shape });
     else nodes.current.delete(id);
   }, []);
 
@@ -126,17 +202,12 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   );
 
   const step = progress ? GUIDES[progress.id][progress.index] : undefined;
-  const place = placeCard(rect, height, cardHeight);
-  const pad = 6;
-  const hole = rect
-    ? {
-        x: rect.x - pad,
-        y: rect.y - pad,
-        width: rect.width + pad * 2,
-        height: rect.height + pad * 2,
-      }
-    : null;
-  const shade = 'rgba(0,0,0,0.6)';
+  const margin = Math.max(spacing.lg, insets.top, insets.bottom);
+  const place = placeCardForHole(hole, screenH, cardHeight, margin);
+  const cardLeft = spacing.lg;
+  const cardWidth = screenW - spacing.lg * 2;
+  const shade = isDark ? 'rgba(0,0,0,0.78)' : 'rgba(8,20,32,0.66)';
+  const arrowLeft = hole ? arrowOffset(hole.x + hole.width / 2, cardLeft, cardWidth, ARROW) : 0;
 
   return (
     <GuideContext.Provider value={value}>
@@ -150,79 +221,72 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       >
         {step && progress ? (
           <View style={{ flex: 1 }} accessibilityViewIsModal>
-            {/* Fondo oscuro con un hueco sobre lo que se señala */}
-            {hole ? (
-              <>
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    height: Math.max(0, hole.y),
-                    backgroundColor: shade,
-                  }}
-                />
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    right: 0,
-                    top: hole.y + hole.height,
-                    bottom: 0,
-                    backgroundColor: shade,
-                  }}
-                />
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    width: Math.max(0, hole.x),
-                    top: hole.y,
-                    height: hole.height,
-                    backgroundColor: shade,
-                  }}
-                />
-                <View
-                  style={{
-                    position: 'absolute',
-                    left: hole.x + hole.width,
-                    right: 0,
-                    top: hole.y,
-                    height: hole.height,
-                    backgroundColor: shade,
-                  }}
-                />
-                <View
-                  pointerEvents="none"
-                  style={{
-                    position: 'absolute',
-                    left: hole.x,
-                    top: hole.y,
-                    width: hole.width,
-                    height: hole.height,
-                    borderRadius: radius.md,
-                    borderWidth: 2,
-                    borderColor: colors.primary,
-                  }}
-                />
-              </>
-            ) : (
-              <View style={{ ...absoluteFill, backgroundColor: shade }} />
-            )}
+            {/* Pantalla oscura con un hueco de la misma forma que el elemento y un anillo de luz */}
             <View
+              style={absoluteFill}
+              pointerEvents="none"
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <Svg width={screenW} height={screenH}>
+                <Path d={spotlightPath(screenW, screenH, shown)} fill={shade} fillRule="evenodd" />
+                {shown
+                  ? RINGS.map((ring) => (
+                      <Path
+                        key={ring.by}
+                        d={roundRectPath(inflate(shown, ring.by))}
+                        fill="none"
+                        stroke={colors.primary}
+                        strokeOpacity={ring.opacity}
+                        strokeWidth={ring.width}
+                      />
+                    ))
+                  : null}
+              </Svg>
+            </View>
+            <Animated.View
               onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}
               style={{
                 position: 'absolute',
-                left: spacing.lg,
-                right: spacing.lg,
+                left: cardLeft,
+                width: cardWidth,
                 top: place.top,
+                opacity: fade,
+                transform: [
+                  {
+                    translateY: fade.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [place.where === 'arriba' ? -6 : 6, 0],
+                    }),
+                  },
+                ],
                 backgroundColor: colors.card,
                 borderRadius: radius.lg,
                 padding: spacing.lg,
                 gap: spacing.sm,
+                shadowColor: '#000',
+                shadowOpacity: 0.25,
+                shadowRadius: 16,
+                shadowOffset: { width: 0, height: 6 },
+                elevation: 8,
               }}
             >
+              {/* Flecha que apunta al elemento (sin taparlo) */}
+              {hole && place.where !== 'centro' ? (
+                <View
+                  pointerEvents="none"
+                  style={{
+                    position: 'absolute',
+                    left: arrowLeft,
+                    [place.where === 'abajo' ? 'top' : 'bottom']: -ARROW / 2 + 1,
+                    width: ARROW,
+                    height: ARROW,
+                    backgroundColor: colors.card,
+                    borderRadius: 3,
+                    transform: [{ rotate: '45deg' }],
+                  }}
+                />
+              ) : null}
               <T variant="caption">{stepLabel(progress)}</T>
               <T variant="subtitle" accessibilityRole="header">
                 {step.title}
@@ -246,7 +310,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
                   onPress={() => act('next')}
                 />
               </Row>
-            </View>
+            </Animated.View>
           </View>
         ) : null}
       </Modal>
@@ -256,19 +320,27 @@ export function GuideProvider({ children }: { children: ReactNode }) {
 
 const absoluteFill = { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const;
 
-/** Marca un elemento que una guía puede señalar. */
+/**
+ * Marca un elemento que una guía puede señalar. `shape` es el radio de sus esquinas
+ * (o 'pill' si es redondo) para que el hueco tenga su misma forma.
+ */
 export function GuideTarget({
   id,
   children,
   style,
+  shape = radius.lg,
 }: {
   id: string;
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  shape?: TargetShape;
 }) {
   const ctx = useContext(GuideContext);
   const register = ctx?.register;
-  const ref = useCallback((node: ViewNode | null) => register?.(id, node), [register, id]);
+  const ref = useCallback(
+    (node: ViewNode | null) => register?.(id, node, shape),
+    [register, id, shape],
+  );
   return (
     <View ref={ref} collapsable={false} style={style}>
       {children}

@@ -1,4 +1,4 @@
-import type { Cents } from '../money';
+import { roundPesos, type Cents } from '../money';
 import { parseISODate } from './dates';
 import type { FinanceTemplate, FinanceTransaction, ISODate, TemplateKind } from './types';
 
@@ -30,7 +30,8 @@ export function billHistoryOf(templateId: string, transactions: readonly TxLike[
 }
 
 const bimester = (iso: ISODate) => Math.ceil(parseISODate(iso).month / 2);
-const average = (xs: readonly Cents[]) => Math.round(xs.reduce((a, b) => a + b, 0) / xs.length);
+/** Promedio redondeado al peso: es un estimado ("≈ $440", no "$440.33") */
+const average = (xs: readonly Cents[]) => roundPesos(xs.reduce((a, b) => a + b, 0) / xs.length);
 
 /**
  * Monto estimado de un recibo variable (luz, agua, gas):

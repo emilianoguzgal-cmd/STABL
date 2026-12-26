@@ -83,3 +83,12 @@ describe('suscripciones', () => {
     expect(r.items[0]?.priceChange).toBeNull();
   });
 });
+
+describe('suscripciones al mes en pesos enteros', () => {
+  it('una anual de $999 sale a $83 al mes (no $83.25)', () => {
+    const anual: FinanceTemplate = { ...icloud, amount: pesos(999) };
+    const r = subscriptionsSummary([anual], [], '2026-12-20');
+    expect(r.items[0]?.monthly).toBe(pesos(83));
+    expect(r.totalMonthly).toBe(pesos(83));
+  });
+});

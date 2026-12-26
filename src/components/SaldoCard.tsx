@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { floorPesos } from '@/lib/money';
 import { formatWeekdayDay, type PeriodSummary } from '@/lib/finance';
 import { useMoneySpoken, useMoneyText, usePrivacy } from '@/features/privacy';
 import { fontSize, radius, spacing, useTheme } from '@/theme';
@@ -29,7 +30,7 @@ export function SaldoCard({
   const money = useMoneyText();
   const spoken = useMoneySpoken();
   const negative = summary.saldoLibre < 0;
-  const perDay = Math.floor(summary.perDay / 100) * 100;
+  const perDay = floorPesos(summary.perDay);
   return (
     <View
       style={{

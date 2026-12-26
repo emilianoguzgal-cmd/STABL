@@ -1,4 +1,4 @@
-import { sumCents, type Cents } from '../money';
+import { roundPesos, sumCents, type Cents } from '../money';
 import { addDays, diffDays, parseISODate } from './dates';
 import { computePeriodSummary, isCashExpense } from './summary';
 import type { ISODate, SummaryInput } from './types';
@@ -49,5 +49,5 @@ export function projectRunOut(input: SummaryInput): RunOut | null {
   const daysToZero = Math.ceil((summary.saldoLibre * elapsed) / burn);
   const date = addDays(input.today, daysToZero);
   if (date > input.period.end) return null;
-  return { date, day: parseISODate(date).day, perDay: Math.round(burn / elapsed) };
+  return { date, day: parseISODate(date).day, perDay: roundPesos(burn / elapsed) };
 }

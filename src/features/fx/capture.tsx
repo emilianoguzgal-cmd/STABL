@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
+import { GuideTarget } from '@/features/guides/GuideProvider';
 import { Field, OptionPill, Row, T } from '@/components/ui';
 import { useMoneyText } from '@/features/privacy';
 import {
@@ -66,21 +67,24 @@ export function CurrencyPicker({ fx, amount }: { fx: FxCapture; amount: Cents | 
 
   return (
     <>
-      <Row style={{ flexWrap: 'wrap' }}>
-        {options.map((c) => (
-          <OptionPill
-            key={c}
-            label={c}
-            icon={c !== 'MXN' && !isPro ? 'lock-closed' : undefined}
-            selected={fx.currency === c}
-            onPress={() =>
-              c !== 'MXN' && !isPro
-                ? router.push({ pathname: '/pro', params: { de: 'multimoneda' } })
-                : fx.setCurrency(c)
-            }
-          />
-        ))}
-      </Row>
+      {/* La guía de "Dólares y euros" señala solo las monedas */}
+      <GuideTarget id="agregar.moneda" shape="pill" style={{ alignSelf: 'flex-start' }}>
+        <Row style={{ flexWrap: 'wrap' }}>
+          {options.map((c) => (
+            <OptionPill
+              key={c}
+              label={c}
+              icon={c !== 'MXN' && !isPro ? 'lock-closed' : undefined}
+              selected={fx.currency === c}
+              onPress={() =>
+                c !== 'MXN' && !isPro
+                  ? router.push({ pathname: '/pro', params: { de: 'multimoneda' } })
+                  : fx.setCurrency(c)
+              }
+            />
+          ))}
+        </Row>
+      </GuideTarget>
       {fx.foreign ? (
         <>
           <Field

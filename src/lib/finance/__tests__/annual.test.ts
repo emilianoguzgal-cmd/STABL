@@ -31,7 +31,7 @@ describe('gasto anual: cuánto apartar por periodo', () => {
     expect(p.payNow).toBe(false);
   });
 
-  it('redondea hacia arriba al centavo', () => {
+  it('redondea hacia arriba a pesos enteros', () => {
     const p = annualPlan({
       config: quincenal,
       today: '2026-12-20',
@@ -41,9 +41,9 @@ describe('gasto anual: cuánto apartar por periodo', () => {
       savedBefore: 0,
       savedThisPeriod: 0,
     });
-    // dic16, ene1, ene16 = 3 → 333.333… → 333.34
+    // dic16, ene1, ene16 = 3 → 333.333… → $334
     expect(p.periodsLeft).toBe(3);
-    expect(p.target).toBe(33334);
+    expect(p.target).toBe(pesos(334));
   });
 
   it('lo apartado este periodo baja lo que falta apartar, sin cambiar la meta del periodo', () => {
@@ -181,19 +181,20 @@ describe('reparto de aguinaldo y PTU', () => {
     });
   });
 
-  it('siempre suma exacto (los centavos que sobran van a gusto)', () => {
-    const r = splitExtra(1001, DEFAULT_SPLIT);
-    expect(r.deudas + r.metas + r.colchon + r.gusto).toBe(1001);
-    expect(r).toEqual({ deudas: 400, metas: 300, colchon: 200, gusto: 101 });
+  it('siempre suma exacto: cada parte en pesos enteros y lo que sobra va a gusto', () => {
+    // $15,432.10 → 40% = 6,172.84 → $6,172
+    const r = splitExtra(1543210, DEFAULT_SPLIT);
+    expect(r.deudas + r.metas + r.colchon + r.gusto).toBe(1543210);
+    expect(r).toEqual({ deudas: 617200, metas: 462900, colchon: 308600, gusto: 154510 });
   });
 
   it('acepta un reparto editado', () => {
     const custom: SplitPercents = { deudas: 0, metas: 50, colchon: 50, gusto: 0 };
     expect(splitExtra(pesos(999), custom)).toEqual({
       deudas: 0,
-      metas: 49950,
-      colchon: 49950,
-      gusto: 0,
+      metas: pesos(499),
+      colchon: pesos(499),
+      gusto: pesos(1),
     });
   });
 

@@ -128,10 +128,11 @@ export default function Agregar() {
     [recent.data],
   );
 
-  useGuide(
-    'agregar',
-    !!categories.data && !!templates.data && !!cs.period && !!cs.input && tab === 'gasto',
-  );
+  const guideReady =
+    !!categories.data && !!templates.data && !!cs.period && !!cs.input && tab === 'gasto';
+  useGuide('agregar', guideReady);
+  // Dólares y euros (Pro): sale después de la guía de registro, solo con Pro activo
+  useGuide('multimoneda', guideReady);
   if (!categories.data || !templates.data || !cs.period || !cs.input || !cs.profile)
     return <LoadState />;
   const period = cs.period;
@@ -371,7 +372,7 @@ export default function Agregar() {
         ) : null}
         {error ? <Banner tone="warning" icon="alert-circle" title={error} /> : null}
 
-        <GuideTarget id="agregar.monto">
+        <GuideTarget id="agregar.monto" shape={radius.md}>
           <MoneyInput
             big
             value={amount}
@@ -462,7 +463,7 @@ export default function Agregar() {
                 <T style={{ fontWeight: '600' }} color={hasAmount ? colors.text : colors.textMuted}>
                   {hasAmount ? 'Toca la categoría para guardar' : 'Escribe cuánto gastaste'}
                 </T>
-                <GuideTarget id="agregar.categorias">
+                <GuideTarget id="agregar.categorias" shape={radius.md}>
                   <CategoryGrid
                     categories={categories.data}
                     onSelect={onCategory}
@@ -472,7 +473,7 @@ export default function Agregar() {
               </>
             ) : null}
 
-            <GuideTarget id="agregar.mas">
+            <GuideTarget id="agregar.mas" shape="pill">
               <Pressable
                 onPress={() => setShowMore((s) => !s)}
                 accessibilityRole="button"

@@ -182,7 +182,7 @@ export default function Historial() {
 
   const periodViews = (
     <>
-      <GuideTarget id="historial.periodo">
+      <GuideTarget id="historial.periodo" shape={radius.md}>
         <Row style={{ justifyContent: 'space-between' }}>
           <IconButton
             icon="chevron-back"
@@ -491,22 +491,22 @@ export default function Historial() {
     <Screen>
       <Row style={{ justifyContent: 'space-between' }}>
         <T variant="title">Historial</T>
-        <Button
-          title="Análisis"
-          icon={isPro ? 'analytics' : 'lock-closed'}
-          small
-          variant="secondary"
-          onPress={() => router.push('/analisis')}
-        />
+        <GuideTarget id="historial.analisis" shape={radius.md}>
+          <Button
+            title="Análisis"
+            icon={isPro ? 'analytics' : 'lock-closed'}
+            small
+            variant="secondary"
+            onPress={() => router.push('/analisis')}
+          />
+        </GuideTarget>
       </Row>
-      <GuideTarget id="historial.buscar">
-        <SearchBar
-          filters={filters}
-          onChange={setFilters}
-          filtersOpen={filtersOpen}
-          onToggleFilters={() => setFiltersOpen((o) => !o)}
-        />
-      </GuideTarget>
+      <SearchBar
+        filters={filters}
+        onChange={setFilters}
+        filtersOpen={filtersOpen}
+        onToggleFilters={() => setFiltersOpen((o) => !o)}
+      />
       {filtersOpen ? (
         <FilterPanel
           filters={filters}

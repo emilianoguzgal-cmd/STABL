@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { LoadState } from '@/components/LoadState';
 import { Money } from '@/components/Money';
 import {
@@ -48,20 +49,23 @@ export default function SuscripcionesScreen() {
     );
   }, [templates.data, categories.data, txs.data, profile.data]);
 
+  useGuide('suscripciones', !!data);
   if (!data) return <LoadState />;
 
   return (
     <Screen edges={[]}>
-      <Row style={{ gap: spacing.md }}>
-        <Card style={{ flex: 1 }}>
-          <T variant="label">Al mes</T>
-          <Money cents={data.totalMonthly} size={22} weight="700" />
-        </Card>
-        <Card style={{ flex: 1 }}>
-          <T variant="label">Al año</T>
-          <Money cents={data.totalAnnual} size={22} weight="700" />
-        </Card>
-      </Row>
+      <GuideTarget id="suscripciones.totales">
+        <Row style={{ gap: spacing.md }}>
+          <Card style={{ flex: 1 }}>
+            <T variant="label">Al mes</T>
+            <Money cents={data.totalMonthly} size={22} weight="700" />
+          </Card>
+          <Card style={{ flex: 1 }}>
+            <T variant="label">Al año</T>
+            <Money cents={data.totalAnnual} size={22} weight="700" />
+          </Card>
+        </Row>
+      </GuideTarget>
       {data.items
         .filter((i) => i.priceChange)
         .map((i) => (
@@ -75,37 +79,39 @@ export default function SuscripcionesScreen() {
             )}. Revisa si te conviene seguir.`}
           />
         ))}
-      <Card style={{ paddingVertical: 0 }}>
-        {data.items.length === 0 ? (
-          <EmptyState
-            icon="play-circle"
-            title="Sin suscripciones"
-            body="Agrega gastos fijos en la categoría Suscripciones."
-          />
-        ) : (
-          data.items.map((i, idx) => (
-            <View key={i.templateId}>
-              {idx > 0 ? <Divider /> : null}
-              <ListItem
-                title={i.name}
-                subtitle={
-                  i.nextCharge ? `Próximo cobro: ${formatShortDate(i.nextCharge)}` : 'Sin fecha'
-                }
-                right={
-                  <View style={{ alignItems: 'flex-end', gap: 2 }}>
-                    <Money cents={i.amount} />
-                    {i.isAutopay ? <Chip label="Domiciliado" tone="primary" /> : null}
-                  </View>
-                }
-                onPress={() =>
-                  router.push({ pathname: '/config/gasto/[id]', params: { id: i.templateId } })
-                }
-                chevron
-              />
-            </View>
-          ))
-        )}
-      </Card>
+      <GuideTarget id="suscripciones.lista">
+        <Card style={{ paddingVertical: 0 }}>
+          {data.items.length === 0 ? (
+            <EmptyState
+              icon="play-circle"
+              title="Sin suscripciones"
+              body="Agrega gastos fijos en la categoría Suscripciones."
+            />
+          ) : (
+            data.items.map((i, idx) => (
+              <View key={i.templateId}>
+                {idx > 0 ? <Divider /> : null}
+                <ListItem
+                  title={i.name}
+                  subtitle={
+                    i.nextCharge ? `Próximo cobro: ${formatShortDate(i.nextCharge)}` : 'Sin fecha'
+                  }
+                  right={
+                    <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                      <Money cents={i.amount} />
+                      {i.isAutopay ? <Chip label="Domiciliado" tone="primary" /> : null}
+                    </View>
+                  }
+                  onPress={() =>
+                    router.push({ pathname: '/config/gasto/[id]', params: { id: i.templateId } })
+                  }
+                  chevron
+                />
+              </View>
+            ))
+          )}
+        </Card>
+      </GuideTarget>
       <Button
         title="Agregar suscripción"
         variant="secondary"

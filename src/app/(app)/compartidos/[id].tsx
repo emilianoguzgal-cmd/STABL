@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Platform, Share, View } from 'react-native';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { LoadState } from '@/components/LoadState';
 import { Money } from '@/components/Money';
 import { ProLocked } from '@/components/ProLocked';
@@ -33,7 +34,7 @@ import { useShared } from '@/features/shared/hooks';
 import { formatInviteCode, formatShortDate, groupSummary, myDebts } from '@/lib/finance';
 import { useHasFeature, usePlan } from '@/lib/plan';
 import { canAddGroup } from '@/lib/planConfig';
-import { fontSize, spacing, useTheme } from '@/theme';
+import { fontSize, spacing, useTheme, radius } from '@/theme';
 
 const FREE_HISTORY = 5;
 
@@ -62,6 +63,7 @@ export default function Grupo() {
   const [error, setError] = useState<string | null>(null);
 
   const g = shared.groups.find((x) => x.group.id === id);
+  useGuide('compartidosGrupo', !shared.loading && !!g && !g.group.is_archived);
   if (shared.loading) return <LoadState />;
   if (!g) {
     return (
@@ -123,38 +125,42 @@ export default function Grupo() {
   return (
     <Screen contentStyle={{ gap: spacing.lg }}>
       {error ? <Banner tone="warning" icon="alert-circle" title={error} /> : null}
-      <Card style={{ gap: spacing.md }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <T variant="subtitle" style={{ flexShrink: 1 }}>
-            {g.group.name}
-          </T>
-          {g.group.is_archived ? <Chip label="Archivado" /> : null}
-        </Row>
-        {settled ? (
-          <Row gap={6}>
-            <Chip label="Al corriente" tone="positive" icon="checkmark" />
+      <GuideTarget id="grupo.balances">
+        <Card style={{ gap: spacing.md }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T variant="subtitle" style={{ flexShrink: 1 }}>
+              {g.group.name}
+            </T>
+            {g.group.is_archived ? <Chip label="Archivado" /> : null}
           </Row>
-        ) : (
-          <View style={{ gap: 2 }}>
-            <T variant="label">{g.mine.teDeben > 0 ? 'Te deben' : 'Debes'}</T>
-            <Money
-              cents={g.mine.teDeben > 0 ? g.mine.teDeben : g.mine.debes}
-              size={fontSize.xxl}
-              weight="800"
-              style={g.mine.debes > 0 ? { color: colors.owed } : undefined}
-            />
-          </View>
-        )}
-        {!g.group.is_archived ? (
-          <Button
-            title="Agregar gasto"
-            icon="add"
-            onPress={() =>
-              router.push({ pathname: '/compartidos/gasto', params: { group: g.group.id } })
-            }
-          />
-        ) : null}
-      </Card>
+          {settled ? (
+            <Row gap={6}>
+              <Chip label="Al corriente" tone="positive" icon="checkmark" />
+            </Row>
+          ) : (
+            <View style={{ gap: 2 }}>
+              <T variant="label">{g.mine.teDeben > 0 ? 'Te deben' : 'Debes'}</T>
+              <Money
+                cents={g.mine.teDeben > 0 ? g.mine.teDeben : g.mine.debes}
+                size={fontSize.xxl}
+                weight="800"
+                style={g.mine.debes > 0 ? { color: colors.owed } : undefined}
+              />
+            </View>
+          )}
+          {!g.group.is_archived ? (
+            <GuideTarget id="grupo.gasto" shape={radius.md}>
+              <Button
+                title="Agregar gasto"
+                icon="add"
+                onPress={() =>
+                  router.push({ pathname: '/compartidos/gasto', params: { group: g.group.id } })
+                }
+              />
+            </GuideTarget>
+          ) : null}
+        </Card>
+      </GuideTarget>
 
       {mine.length + others.length > 0 ? (
         <>
@@ -218,7 +224,9 @@ export default function Grupo() {
                   {code}
                 </T>
               </View>
-              <Button title="Invitar" icon="share-outline" small onPress={invite} />
+              <GuideTarget id="grupo.invitar" shape={radius.md}>
+                <Button title="Invitar" icon="share-outline" small onPress={invite} />
+              </GuideTarget>
             </Row>
           </>
         ) : null}

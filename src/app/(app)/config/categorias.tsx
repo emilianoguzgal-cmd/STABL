@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { LoadState } from '@/components/LoadState';
 import {
   Banner,
@@ -32,39 +33,50 @@ function IconGrid({
   value,
   color,
   onChange,
+  guide = false,
 }: {
   value: string;
   color: string;
   onChange: (icon: IconName) => void;
+  /** Solo en "Nueva categoría": la guía de Temas señala los primeros íconos */
+  guide?: boolean;
 }) {
   const { colors } = useTheme();
   const isPro = useHasFeature('temas');
   const icons = isPro ? PRO_CATEGORY_ICONS : FREE_CATEGORY_ICONS;
+  const item = (i: IconName) => (
+    <Pressable
+      key={i}
+      onPress={() => onChange(i)}
+      accessibilityRole="radio"
+      accessibilityLabel={ICON_NAMES[i] ?? 'Ícono'}
+      accessibilityState={{ selected: i === value }}
+      style={{
+        opacity: i === value ? 1 : 0.45,
+        minWidth: 44,
+        minHeight: 44,
+        alignItems: 'center',
+        justifyContent: 'center',
+        // El elegido también lleva borde (no solo se ve más fuerte)
+        borderRadius: radius.pill,
+        borderWidth: i === value ? 2 : 0,
+        borderColor: colors.link,
+      }}
+    >
+      <CategoryIcon icon={i} color={color} />
+    </Pressable>
+  );
+  if (!guide) return <Row style={{ flexWrap: 'wrap' }}>{icons.map(item)}</Row>;
+  // Con Pro la rejilla es muy alta: la guía señala solo los de siempre (los primeros)
+  const first = icons.slice(0, FREE_CATEGORY_ICONS.length);
+  const rest = icons.slice(FREE_CATEGORY_ICONS.length);
   return (
-    <Row style={{ flexWrap: 'wrap' }}>
-      {icons.map((i) => (
-        <Pressable
-          key={i}
-          onPress={() => onChange(i)}
-          accessibilityRole="radio"
-          accessibilityLabel={ICON_NAMES[i] ?? 'Ícono'}
-          accessibilityState={{ selected: i === value }}
-          style={{
-            opacity: i === value ? 1 : 0.45,
-            minWidth: 44,
-            minHeight: 44,
-            alignItems: 'center',
-            justifyContent: 'center',
-            // El elegido también lleva borde (no solo se ve más fuerte)
-            borderRadius: radius.pill,
-            borderWidth: i === value ? 2 : 0,
-            borderColor: colors.link,
-          }}
-        >
-          <CategoryIcon icon={i} color={color} />
-        </Pressable>
-      ))}
-    </Row>
+    <View style={{ gap: spacing.sm }}>
+      <GuideTarget id="categorias.iconos" shape={radius.md}>
+        <Row style={{ flexWrap: 'wrap' }}>{first.map(item)}</Row>
+      </GuideTarget>
+      {rest.length > 0 ? <Row style={{ flexWrap: 'wrap' }}>{rest.map(item)}</Row> : null}
+    </View>
   );
 }
 
@@ -112,6 +124,8 @@ export default function CategoriasScreen() {
   const [newIcon, setNewIcon] = useState<IconName>('pricetag');
   const [error, setError] = useState<string | null>(null);
 
+  // Temas e íconos es Pro: la guía sale solo con Pro activo
+  useGuide('temas', !!categories.data);
   if (!categories.data) return <LoadState />;
 
   const refresh = () => qc.invalidateQueries();
@@ -137,8 +151,10 @@ export default function CategoriasScreen() {
       <Card style={{ gap: spacing.md }}>
         <T variant="subtitle">Nueva categoría</T>
         <Field placeholder="Mascotas, regalos…" value={newName} onChangeText={setNewName} />
-        <IconGrid value={newIcon} color={newColor} onChange={setNewIcon} />
-        <ColorRow value={newColor} onChange={setNewColor} />
+        <IconGrid value={newIcon} color={newColor} onChange={setNewIcon} guide />
+        <GuideTarget id="categorias.colores" shape={radius.md}>
+          <ColorRow value={newColor} onChange={setNewColor} />
+        </GuideTarget>
         <Button title="Crear" icon="add" onPress={add} />
       </Card>
 

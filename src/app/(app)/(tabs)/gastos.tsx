@@ -29,8 +29,9 @@ import {
   todayIn,
   type TemplateKind,
 } from '@/lib/finance';
+import { roundPesos } from '@/lib/money';
 import { useIsPro } from '@/lib/plan';
-import { spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 
 /**
@@ -48,7 +49,10 @@ export default function Gastos() {
   const [kind, setKind] = useState<TemplateKind>('fijo');
   const isPro = useIsPro();
 
-  useGuide('gastos', !!templates.data && !!categories.data && !!groups.data && !!profile.data);
+  const loaded = !!templates.data && !!categories.data && !!groups.data && !!profile.data;
+  useGuide('gastos', loaded);
+  useGuide('gastosRecibos', loaded && kind === 'recibo');
+  useGuide('gastosPresupuestos', loaded && kind === 'variable');
   if (!templates.data || !categories.data || !groups.data || !profile.data) return <LoadState />;
 
   const p = profile.data;
@@ -62,7 +66,7 @@ export default function Gastos() {
   const monthly = (t: TemplateRow) =>
     t.kind === 'variable'
       ? t.amount * (p.period_type === 'quincenal' ? 2 : 1)
-      : Math.round(annualAmount(toFinanceTemplate(t)) / 12);
+      : roundPesos(annualAmount(toFinanceTemplate(t)) / 12);
   const kindMonthly = items.reduce((acc, t) => acc + monthly(t), 0);
 
   const cat = (id: string | null) => categories.data.find((c) => c.id === id);
@@ -122,7 +126,7 @@ export default function Gastos() {
     <Screen>
       <T variant="title">Gastos</T>
 
-      <GuideTarget id="gastos.tipos">
+      <GuideTarget id="gastos.tipos" shape={radius.md}>
         <Segmented<TemplateKind>
           options={KIND_OPTIONS.map((o) => ({
             value: o.value,
@@ -133,35 +137,39 @@ export default function Gastos() {
         />
       </GuideTarget>
 
-      <Button
-        title={`Nuevo ${KIND_SINGULAR[kind].toLowerCase()}`}
-        icon="add"
-        onPress={() =>
-          router.push({ pathname: '/config/gasto/[id]', params: { id: 'nuevo', kind } })
-        }
-      />
+      <GuideTarget id="gastos.nuevo" shape={radius.md}>
+        <Button
+          title={`Nuevo ${KIND_SINGULAR[kind].toLowerCase()}`}
+          icon="add"
+          onPress={() =>
+            router.push({ pathname: '/config/gasto/[id]', params: { id: 'nuevo', kind } })
+          }
+        />
+      </GuideTarget>
 
-      {items.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={kind === 'variable' ? 'cart' : kind === 'recibo' ? 'flash' : 'calendar'}
-            title={EMPTY_TEXT[kind].title}
-            body={KIND_HELP[kind]}
-          />
-        </Card>
-      ) : (
-        <>
-          <T variant="caption">
-            ≈ {money(kindMonthly)} al mes{kind === 'variable' ? ` · presupuesto por ${noun}` : ''}
-          </T>
-          {sections.map((s) => (
-            <View key={s.key} style={{ gap: spacing.sm }}>
-              {s.title ? <Chip label={s.title} tone="primary" icon="albums" /> : null}
-              <Card style={{ paddingVertical: 0 }}>{s.items.map(row)}</Card>
-            </View>
-          ))}
-        </>
-      )}
+      <GuideTarget id="gastos.lista" style={{ gap: spacing.md }}>
+        {items.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={kind === 'variable' ? 'cart' : kind === 'recibo' ? 'flash' : 'calendar'}
+              title={EMPTY_TEXT[kind].title}
+              body={KIND_HELP[kind]}
+            />
+          </Card>
+        ) : (
+          <>
+            <T variant="caption">
+              ≈ {money(kindMonthly)} al mes{kind === 'variable' ? ` · presupuesto por ${noun}` : ''}
+            </T>
+            {sections.map((s) => (
+              <View key={s.key} style={{ gap: spacing.sm }}>
+                {s.title ? <Chip label={s.title} tone="primary" icon="albums" /> : null}
+                <Card style={{ paddingVertical: 0 }}>{s.items.map(row)}</Card>
+              </View>
+            ))}
+          </>
+        )}
+      </GuideTarget>
 
       <SectionTitle>Organizar</SectionTitle>
       <GuideTarget id="gastos.organizar">

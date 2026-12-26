@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { GuideTarget, useGuide } from '@/features/guides/GuideProvider';
 import { CategoryGrid } from '@/components/CategoryGrid';
 import { LoadState } from '@/components/LoadState';
 import { Money } from '@/components/Money';
@@ -33,7 +34,7 @@ import { track } from '@/lib/analytics';
 import { activeMsi, canIAfford, formatShortDate, type AffordMode } from '@/lib/finance';
 import type { Cents } from '@/lib/money';
 import { useHasFeature } from '@/lib/plan';
-import { fontSize, spacing, useTheme } from '@/theme';
+import { fontSize, spacing, useTheme, radius } from '@/theme';
 
 const MONTHS = [3, 6, 9, 12, 18, 24] as const;
 
@@ -69,6 +70,7 @@ function Calculator() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useGuide('meAlcanza', !!cs.input && !!cs.period && !!categories.data);
   if (!cs.input || !cs.period || !categories.data) return <LoadState />;
   const input = cs.input;
   const period = cs.period;
@@ -130,25 +132,29 @@ function Calculator() {
   return (
     <Screen edges={[]}>
       {error ? <Banner tone="warning" icon="alert-circle" title={error} /> : null}
-      <MoneyInput
-        big
-        value={amount}
-        onChange={(v) => {
-          setAmount(v);
-          setConfirming(false);
-        }}
-        autoFocus
-        placeholder="0"
-      />
-      <Segmented<AffordMode>
-        options={[
-          { value: 'efectivo', label: 'Efectivo' },
-          { value: 'tarjeta', label: 'Tarjeta' },
-          { value: 'msi', label: 'A meses' },
-        ]}
-        value={mode}
-        onChange={setMode}
-      />
+      <GuideTarget id="meAlcanza.monto" shape={radius.md}>
+        <MoneyInput
+          big
+          value={amount}
+          onChange={(v) => {
+            setAmount(v);
+            setConfirming(false);
+          }}
+          autoFocus
+          placeholder="0"
+        />
+      </GuideTarget>
+      <GuideTarget id="meAlcanza.modo" shape={radius.md}>
+        <Segmented<AffordMode>
+          options={[
+            { value: 'efectivo', label: 'Efectivo' },
+            { value: 'tarjeta', label: 'Tarjeta' },
+            { value: 'msi', label: 'A meses' },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
+      </GuideTarget>
       {mode !== 'efectivo' ? (
         cards.length === 0 ? (
           <Button

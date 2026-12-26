@@ -1,6 +1,7 @@
 import {
   GUIDES,
   GUIDE_IDS,
+  GUIDE_INFO,
   advanceGuide,
   isLastStep,
   parseSeen,
@@ -12,7 +13,31 @@ import {
 
 describe('guías de la primera vez', () => {
   it('cada pantalla tiene de 2 a 4 pasos con textos cortos', () => {
-    expect(GUIDE_IDS.sort()).toEqual(['agregar', 'gastos', 'historial', 'inicio', 'metas']);
+    expect([...GUIDE_IDS].sort()).toEqual(
+      [
+        'agregar',
+        'ajustes',
+        'analisis',
+        'anuales',
+        'compartidos',
+        'compartidosGrupo',
+        'exportar',
+        'gastos',
+        'gastosPresupuestos',
+        'gastosRecibos',
+        'grupos',
+        'historial',
+        'inicio',
+        'meAlcanza',
+        'metas',
+        'multimoneda',
+        'prestamos',
+        'reparto',
+        'suscripciones',
+        'tarjetas',
+        'temas',
+      ].sort(),
+    );
     for (const id of GUIDE_IDS) {
       expect(GUIDES[id].length).toBeGreaterThanOrEqual(2);
       expect(GUIDES[id].length).toBeLessThanOrEqual(4);
@@ -32,9 +57,36 @@ describe('guías de la primera vez', () => {
   });
 
   it('sale una sola vez', () => {
-    expect(shouldShowGuide(new Set(), 'inicio')).toBe(true);
-    expect(shouldShowGuide(new Set(['inicio']), 'inicio')).toBe(false);
-    expect(shouldShowGuide(new Set(['inicio']), 'metas')).toBe(true);
+    expect(shouldShowGuide(new Set(), 'inicio', false)).toBe(true);
+    expect(shouldShowGuide(new Set(['inicio']), 'inicio', false)).toBe(false);
+    expect(shouldShowGuide(new Set(['inicio']), 'metas', false)).toBe(true);
+  });
+
+  it('las guías de funciones Pro solo salen con Pro activo', () => {
+    const pro = GUIDE_IDS.filter((id) => GUIDE_INFO[id].pro).sort();
+    expect(pro).toEqual(
+      [
+        'analisis',
+        'anuales',
+        'exportar',
+        'meAlcanza',
+        'multimoneda',
+        'reparto',
+        'tarjetas',
+        'temas',
+      ].sort(),
+    );
+    expect(shouldShowGuide(new Set(), 'tarjetas', false)).toBe(false);
+    expect(shouldShowGuide(new Set(), 'tarjetas', true)).toBe(true);
+    expect(shouldShowGuide(new Set(['tarjetas']), 'tarjetas', true)).toBe(false);
+  });
+
+  it('las presupuestos mencionan las alertas al 80% y 100%', () => {
+    expect(GUIDES.gastosPresupuestos.some((s) => s.title.includes('80%'))).toBe(true);
+  });
+
+  it('cada guía tiene nombre para la tabla de Ajustes', () => {
+    for (const id of GUIDE_IDS) expect(GUIDE_INFO[id].name.length).toBeGreaterThan(2);
   });
 
   it('Siguiente avanza y termina en el último; Saltar termina', () => {

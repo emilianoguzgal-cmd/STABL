@@ -35,10 +35,10 @@ describe('metas', () => {
     expect(canWithdraw(pesos(3000), 0)).toBe(false);
   });
 
-  it('cuánto apartar por periodo (redondeo hacia arriba)', () => {
-    // faltan 11,500 en 6 quincenas → 1,916.67 → 191,667 centavos
+  it('cuánto apartar por periodo (pesos enteros, hacia arriba)', () => {
+    // faltan 11,500 en 6 quincenas → 1,916.67 → $1,917
     expect(perPeriodContribution(q, pesos(3500), pesos(15000), '2027-02-10', '2026-11-28')).toBe(
-      191667,
+      pesos(1917),
     );
   });
 

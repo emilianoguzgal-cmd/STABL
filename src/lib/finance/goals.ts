@@ -1,4 +1,4 @@
-import { divCeil, sumCents, type Cents } from '../money';
+import { ceilPesos, divCeil, sumCents, type Cents } from '../money';
 import { countPeriodsUntil } from './period';
 import type { GoalMovement, ISODate, PeriodConfig } from './types';
 
@@ -31,7 +31,8 @@ export function perPeriodContribution(
   if (remaining === 0) return 0;
   const periods = countPeriodsUntil(config, today, targetDate);
   if (periods <= 0) return remaining;
-  return divCeil(remaining, periods);
+  // Pesos enteros hacia arriba: "Aparta $885", no "$884.62"
+  return ceilPesos(divCeil(remaining, periods));
 }
 
 export interface GoalBalanceLite {

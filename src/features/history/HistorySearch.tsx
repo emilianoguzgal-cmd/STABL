@@ -19,6 +19,7 @@ import {
   T,
 } from '@/components/ui';
 import { useCards } from '@/features/cards/data';
+import { GuideTarget } from '@/features/guides/GuideProvider';
 import { categoryOf } from '@/features/data/labels';
 import type { Category, TemplateRow, TransactionRow } from '@/features/data/mappers';
 import { useMoneyText } from '@/features/privacy';
@@ -63,68 +64,72 @@ export function SearchBar({
   const active = filterChips(filters, NO_NAMES).filter((c) => c.key !== 'text').length;
   return (
     <Row gap={spacing.sm}>
-      <View
-        style={{
-          flex: 1,
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.card,
-          borderRadius: radius.pill,
-          borderWidth: 1,
-          borderColor: colors.inputBorder,
-          paddingLeft: spacing.md,
-          minHeight: touch,
-        }}
-      >
-        <Ionicons name="search" size={18} color={colors.textMuted} />
-        <TextInput
-          value={filters.text}
-          onChangeText={(text) => onChange({ ...filters, text })}
-          placeholder="Buscar"
-          placeholderTextColor={colors.textMuted}
-          accessibilityLabel="Buscar movimientos"
-          returnKeyType="search"
-          autoCorrect={false}
+      <GuideTarget id="historial.buscar" shape="pill" style={{ flex: 1 }}>
+        <View
           style={{
             flex: 1,
-            minWidth: 0,
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: colors.card,
+            borderRadius: radius.pill,
+            borderWidth: 1,
+            borderColor: colors.inputBorder,
+            paddingLeft: spacing.md,
             minHeight: touch,
-            color: colors.text,
-            fontSize: fontSize.md,
-            paddingHorizontal: spacing.sm,
           }}
-        />
-        {filters.text ? (
-          <IconButton
-            icon="close-circle"
-            label="Borrar búsqueda"
-            color={colors.textMuted}
-            onPress={() => onChange({ ...filters, text: '' })}
+        >
+          <Ionicons name="search" size={18} color={colors.textMuted} />
+          <TextInput
+            value={filters.text}
+            onChangeText={(text) => onChange({ ...filters, text })}
+            placeholder="Buscar"
+            placeholderTextColor={colors.textMuted}
+            accessibilityLabel="Buscar movimientos"
+            returnKeyType="search"
+            autoCorrect={false}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              minHeight: touch,
+              color: colors.text,
+              fontSize: fontSize.md,
+              paddingHorizontal: spacing.sm,
+            }}
           />
-        ) : null}
-      </View>
-      <Pressable
-        onPress={onToggleFilters}
-        accessibilityRole="button"
-        accessibilityLabel={active > 0 ? `Filtros, ${active} activos` : 'Filtros'}
-        accessibilityState={{ expanded: filtersOpen }}
-        style={{
-          minWidth: touch,
-          minHeight: touch,
-          borderRadius: radius.pill,
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexDirection: 'row',
-          gap: 4,
-          paddingHorizontal: spacing.md,
-          backgroundColor: filtersOpen || active > 0 ? colors.primarySoft : colors.card,
-          borderWidth: 1,
-          borderColor: filtersOpen || active > 0 ? colors.link : colors.inputBorder,
-        }}
-      >
-        <Ionicons name="options-outline" size={20} color={colors.link} />
-        {active > 0 ? <T style={{ fontWeight: '700', color: colors.link }}>{active}</T> : null}
-      </Pressable>
+          {filters.text ? (
+            <IconButton
+              icon="close-circle"
+              label="Borrar búsqueda"
+              color={colors.textMuted}
+              onPress={() => onChange({ ...filters, text: '' })}
+            />
+          ) : null}
+        </View>
+      </GuideTarget>
+      <GuideTarget id="historial.filtros" shape="pill">
+        <Pressable
+          onPress={onToggleFilters}
+          accessibilityRole="button"
+          accessibilityLabel={active > 0 ? `Filtros, ${active} activos` : 'Filtros'}
+          accessibilityState={{ expanded: filtersOpen }}
+          style={{
+            minWidth: touch,
+            minHeight: touch,
+            borderRadius: radius.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'row',
+            gap: 4,
+            paddingHorizontal: spacing.md,
+            backgroundColor: filtersOpen || active > 0 ? colors.primarySoft : colors.card,
+            borderWidth: 1,
+            borderColor: filtersOpen || active > 0 ? colors.link : colors.inputBorder,
+          }}
+        >
+          <Ionicons name="options-outline" size={20} color={colors.link} />
+          {active > 0 ? <T style={{ fontWeight: '700', color: colors.link }}>{active}</T> : null}
+        </Pressable>
+      </GuideTarget>
     </Row>
   );
 }

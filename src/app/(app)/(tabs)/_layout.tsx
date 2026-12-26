@@ -49,7 +49,7 @@ export default function TabsLayout() {
           tabBarLabel: () => null,
           tabBarAccessibilityLabel: 'Agregar gasto',
           tabBarIcon: () => (
-            <GuideTarget id="tab.agregar">
+            <GuideTarget id="tab.agregar" shape="pill" style={{ marginTop: 14 }}>
               <View
                 style={{
                   width: 52,
@@ -58,7 +58,6 @@ export default function TabsLayout() {
                   backgroundColor: colors.primary,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  marginTop: 14,
                 }}
               >
                 <Ionicons name="add" size={32} color={colors.primaryText} />

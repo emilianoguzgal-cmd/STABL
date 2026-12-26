@@ -22,7 +22,7 @@ import {
 import { AccentPicker } from '@/components/AccentPicker';
 import { deleteAccount, exportCsv } from '@/features/account/service';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useGuides } from '@/features/guides/GuideProvider';
+import { GuideTarget, useGuide, useGuides } from '@/features/guides/GuideProvider';
 import { useOfflineStatus } from '@/features/offline/OfflineProvider';
 import { useProfile } from '@/features/data/queries';
 import { usePlanControls } from '@/lib/plan';
@@ -74,6 +74,7 @@ export default function Ajustes() {
   const [msg, setMsg] = useState<string | null>(null);
 
   const p = profile.data;
+  useGuide('ajustes', !!p);
   const incomeSubtitle = p
     ? `${p.income_type === 'fijo' ? 'Fijo' : 'Variable'} · ${
         p.period_type === 'quincenal'
@@ -108,17 +109,19 @@ export default function Ajustes() {
     <Screen edges={[]}>
       {msg ? <Banner tone="warning" icon="alert-circle" title={msg} /> : null}
 
-      <LinkList
-        items={[
-          {
-            title: planControls.plan === 'pro' ? 'Tu plan Pro' : 'Conocer STABL Pro',
-            subtitle:
-              planControls.plan === 'pro' ? 'Activo · ver guía' : 'Tarjetas, MSI, análisis y más',
-            icon: 'sparkles-outline',
-            href: '/pro',
-          },
-        ]}
-      />
+      <GuideTarget id="ajustes.plan">
+        <LinkList
+          items={[
+            {
+              title: planControls.plan === 'pro' ? 'Tu plan Pro' : 'Conocer STABL Pro',
+              subtitle:
+                planControls.plan === 'pro' ? 'Activo · ver guía' : 'Tarjetas, MSI, análisis y más',
+              icon: 'sparkles-outline',
+              href: '/pro',
+            },
+          ]}
+        />
+      </GuideTarget>
       {planControls.canSimulate ? (
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
@@ -137,37 +140,41 @@ export default function Ajustes() {
       ) : null}
 
       <SectionTitle>Tu dinero</SectionTitle>
-      <LinkList
-        items={[
-          {
-            title: 'Ingreso y fechas de pago',
-            subtitle: incomeSubtitle,
-            icon: 'wallet-outline',
-            href: '/config/ingreso',
-          },
-          {
-            title: 'Categorías y colores',
-            icon: 'color-palette-outline',
-            href: '/config/categorias',
-          },
-        ]}
-      />
+      <GuideTarget id="ajustes.dinero">
+        <LinkList
+          items={[
+            {
+              title: 'Ingreso y fechas de pago',
+              subtitle: incomeSubtitle,
+              icon: 'wallet-outline',
+              href: '/config/ingreso',
+            },
+            {
+              title: 'Categorías y colores',
+              icon: 'color-palette-outline',
+              href: '/config/categorias',
+            },
+          ]}
+        />
+      </GuideTarget>
 
       <SectionTitle>App</SectionTitle>
-      <Card style={{ gap: spacing.sm }}>
-        <T variant="label">Apariencia</T>
-        <Segmented<ThemeMode>
-          options={[
-            { value: 'system', label: 'Sistema' },
-            { value: 'light', label: 'Claro' },
-            { value: 'dark', label: 'Oscuro' },
-          ]}
-          value={mode}
-          onChange={setMode}
-        />
-        <T variant="label">Color</T>
-        <AccentPicker />
-      </Card>
+      <GuideTarget id="ajustes.app">
+        <Card style={{ gap: spacing.sm }}>
+          <T variant="label">Apariencia</T>
+          <Segmented<ThemeMode>
+            options={[
+              { value: 'system', label: 'Sistema' },
+              { value: 'light', label: 'Claro' },
+              { value: 'dark', label: 'Oscuro' },
+            ]}
+            value={mode}
+            onChange={setMode}
+          />
+          <T variant="label">Color</T>
+          <AccentPicker />
+        </Card>
+      </GuideTarget>
       <LinkList
         items={[
           {
