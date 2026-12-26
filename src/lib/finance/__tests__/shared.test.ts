@@ -6,6 +6,8 @@ import {
   myDebts,
   myPosition,
   normalizeInviteCode,
+  parseJoinResult,
+  inviteExpiresIn,
   sharedForPeriod,
   sharedTotals,
   simplifyDebts,
@@ -264,10 +266,27 @@ describe('resumen e invitación', () => {
     expect(s.byCategory[0]).toEqual({ categorySlug: 'super', amount: 700 });
   });
 
-  it('código de invitación', () => {
-    expect(normalizeInviteCode(' abcd-2345 ')).toBe('ABCD2345');
-    expect(normalizeInviteCode('ABCD234')).toBeNull();
-    expect(normalizeInviteCode('ABCD2340')).toBeNull(); // sin 0 (se confunde con O)
-    expect(formatInviteCode('ABCD2345')).toBe('ABCD-2345');
+  it('código de invitación: 10 caracteres, de un uso', () => {
+    expect(normalizeInviteCode(' abcde-2345k ')).toBe('ABCDE2345K');
+    expect(normalizeInviteCode('ABCD2345')).toBeNull(); // los de 8 (viejos) ya no sirven
+    expect(normalizeInviteCode('ABCDE2345KX')).toBeNull();
+    expect(normalizeInviteCode('ABCDE23450')).toBeNull(); // sin 0 (se confunde con O)
+    expect(formatInviteCode('ABCDE2345K')).toBe('ABCDE-2345K');
+  });
+
+  it('resultado de entrar con código', () => {
+    expect(parseJoinResult({ group_id: 'g1' })).toEqual({ ok: true, groupId: 'g1' });
+    expect(parseJoinResult({ error: 'codigo' })).toEqual({ ok: false, reason: 'codigo' });
+    expect(parseJoinResult({ error: 'limite' })).toEqual({ ok: false, reason: 'limite' });
+    expect(parseJoinResult(null)).toEqual({ ok: false, reason: 'codigo' });
+    expect(parseJoinResult('g1')).toEqual({ ok: false, reason: 'codigo' });
+  });
+
+  it('cuándo vence la invitación', () => {
+    const now = new Date('2026-12-26T12:00:00Z');
+    expect(inviteExpiresIn('2027-01-02T12:00:00Z', now)).toBe('Vence en 7 días');
+    expect(inviteExpiresIn('2026-12-27T18:00:00Z', now)).toBe('Vence mañana');
+    expect(inviteExpiresIn('2026-12-26T18:00:00Z', now)).toBe('Vence hoy');
+    expect(inviteExpiresIn('2026-12-26T11:00:00Z', now)).toBe('Ya venció');
   });
 });

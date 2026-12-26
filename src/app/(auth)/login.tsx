@@ -8,13 +8,19 @@ import { GoogleButton } from '@/components/GoogleButton';
 import { Logo } from '@/components/Logo';
 import { Banner, Button, Field, Screen, T } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth/AuthProvider';
+import { useCaptcha } from '@/features/auth/Captcha';
+import { takeSignedOutNotice } from '@/features/auth/securityLogic';
 import { loginSchema, type LoginValues } from '@/features/auth/schemas';
+import { reportSecuritySignal, securitySignalFor } from '@/lib/crashReporting';
 import { supabase } from '@/lib/supabase/client';
 import { fontSize, spacing, useTheme } from '@/theme';
 
 export default function LoginScreen() {
   const { colors } = useTheme();
   const [error, setError] = useState<string | null>(null);
+  // Por ejemplo: "cerramos tu sesión después de 5 intentos de PIN"
+  const [notice] = useState(takeSignedOutNotice);
+  const { captcha, getToken } = useCaptcha();
   const { control, handleSubmit, formState } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -22,11 +28,24 @@ export default function LoginScreen() {
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
+    let captchaToken: string | undefined;
+    try {
+      captchaToken = await getToken();
+    } catch (err) {
+      reportSecuritySignal('captcha_fallo');
+      setError(err instanceof Error ? err.message : authErrorMessage('captcha'));
+      return;
+    }
     const { error: e } = await supabase.auth.signInWithPassword({
       email: values.email,
       password: values.password,
+      options: { captchaToken },
     });
-    if (e) setError(authErrorMessage(e.message));
+    if (e) {
+      const signal = securitySignalFor(e.message);
+      if (signal) reportSecuritySignal(signal);
+      setError(authErrorMessage(e.message));
+    }
   });
 
   return (
@@ -42,6 +61,7 @@ export default function LoginScreen() {
           </T>
           <T color={colors.textMuted}>Tranquilidad financiera</T>
         </View>
+        {notice && !error ? <Banner tone="neutral" icon="lock-closed" title={notice} /> : null}
         {error ? <Banner tone="warning" icon="alert-circle" title={error} /> : null}
         <Controller
           control={control}
@@ -77,7 +97,13 @@ export default function LoginScreen() {
             />
           )}
         />
+        {captcha}
         <Button title="Entrar" onPress={onSubmit} loading={formState.isSubmitting} />
+        <View style={{ alignItems: 'center' }}>
+          <Link style={{ padding: spacing.sm }} href="/recuperar">
+            <T color={colors.link}>¿Olvidaste tu contraseña?</T>
+          </Link>
+        </View>
         <GoogleButton />
         <View style={{ alignItems: 'center' }}>
           <Link style={{ padding: spacing.md }} href="/registro">

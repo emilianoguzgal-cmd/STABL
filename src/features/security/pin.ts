@@ -11,6 +11,10 @@ const PIN_SALT = 'stabl.pin.salt';
 const PIN_LEN = 'stabl.pin.len';
 const BIOMETRIC = 'stabl.biometric';
 const LOCK_MODE = 'stabl.lockMode';
+const PIN_FAILS = 'stabl.pin.fails';
+
+/** Intentos fallidos antes de cerrar la sesión (se guardan en el llavero). */
+export const MAX_PIN_ATTEMPTS = 5;
 
 export type LockMode = 'inmediato' | '1min' | '5min' | 'desactivado';
 
@@ -44,6 +48,7 @@ export async function setPin(pin: string): Promise<void> {
   await SecureStore.setItemAsync(PIN_SALT, salt);
   await SecureStore.setItemAsync(PIN_HASH, await hashPin(pin, salt));
   await SecureStore.setItemAsync(PIN_LEN, String(pin.length));
+  await SecureStore.deleteItemAsync(PIN_FAILS);
   if ((await getLockMode()) === 'desactivado') await setLockMode('inmediato');
 }
 
@@ -71,8 +76,34 @@ export async function verifyPin(pin: string): Promise<boolean> {
   return (await hashPin(pin, salt)) === hash;
 }
 
+export async function getPinFailures(): Promise<number> {
+  const n = Number(await SecureStore.getItemAsync(PIN_FAILS));
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
+export interface PinAttempt {
+  ok: boolean;
+  /** Intentos que quedan */
+  left: number;
+  /** Se acabaron: hay que cerrar la sesión */
+  signOut: boolean;
+}
+
+/** Revisa el PIN y lleva la cuenta de fallos (sobrevive a cerrar la app). */
+export async function registerPinAttempt(pin: string): Promise<PinAttempt> {
+  if (await verifyPin(pin)) {
+    await SecureStore.deleteItemAsync(PIN_FAILS);
+    return { ok: true, left: MAX_PIN_ATTEMPTS, signOut: false };
+  }
+  const fails = (await getPinFailures()) + 1;
+  await SecureStore.setItemAsync(PIN_FAILS, String(fails));
+  const left = Math.max(0, MAX_PIN_ATTEMPTS - fails);
+  return { ok: false, left, signOut: left === 0 };
+}
+
 export async function clearSecurity(): Promise<void> {
   await Promise.all([
+    SecureStore.deleteItemAsync(PIN_FAILS),
     SecureStore.deleteItemAsync(PIN_HASH),
     SecureStore.deleteItemAsync(PIN_SALT),
     SecureStore.deleteItemAsync(PIN_LEN),

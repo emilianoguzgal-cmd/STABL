@@ -8,7 +8,9 @@ import { GoogleButton } from '@/components/GoogleButton';
 import { Logo } from '@/components/Logo';
 import { Banner, Button, Field, Screen, T } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth/AuthProvider';
+import { useCaptcha } from '@/features/auth/Captcha';
 import { signupSchema, type SignupValues } from '@/features/auth/schemas';
+import { reportSecuritySignal, securitySignalFor } from '@/lib/crashReporting';
 import { supabase } from '@/lib/supabase/client';
 import { spacing, useTheme } from '@/theme';
 
@@ -16,6 +18,7 @@ export default function SignupScreen() {
   const { colors } = useTheme();
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const { captcha, getToken } = useCaptcha();
   const { control, handleSubmit, formState } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: { name: '', email: '', password: '', confirm: '' },
@@ -23,12 +26,22 @@ export default function SignupScreen() {
 
   const onSubmit = handleSubmit(async (values) => {
     setError(null);
+    let captchaToken: string | undefined;
+    try {
+      captchaToken = await getToken();
+    } catch (err) {
+      reportSecuritySignal('captcha_fallo');
+      setError(err instanceof Error ? err.message : authErrorMessage('captcha'));
+      return;
+    }
     const { data, error: e } = await supabase.auth.signUp({
       email: values.email,
       password: values.password,
-      options: { data: { display_name: values.name } },
+      options: { data: { display_name: values.name }, captchaToken },
     });
     if (e) {
+      const signal = securitySignalFor(e.message);
+      if (signal) reportSecuritySignal(signal);
       setError(authErrorMessage(e.message));
       return;
     }
@@ -86,6 +99,7 @@ export default function SignupScreen() {
             )}
           />
         ))}
+        {captcha}
         <Button title="Crear cuenta" onPress={onSubmit} loading={formState.isSubmitting} />
         <GoogleButton />
         <View style={{ alignItems: 'center' }}>

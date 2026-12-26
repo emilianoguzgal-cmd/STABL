@@ -40,3 +40,27 @@ export function reportError(error: unknown): void {
     // nada
   }
 }
+
+/** Señales de seguridad que se cuentan en Sentry para alertas por picos. Solo el tipo, nada más. */
+export type SecuritySignal = 'auth_limite' | 'captcha_fallo' | 'pin_bloqueo';
+
+export function securitySignalFor(authMessage: string): SecuritySignal | null {
+  const m = authMessage.toLowerCase();
+  if (m.includes('captcha')) return 'captcha_fallo';
+  if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes'))
+    return 'auth_limite';
+  return null;
+}
+
+export function reportSecuritySignal(signal: SecuritySignal): void {
+  if (!started) return;
+  try {
+    Sentry.captureMessage(`seguridad:${signal}`, {
+      level: 'warning',
+      fingerprint: ['seguridad', signal],
+      tags: { seguridad: signal },
+    });
+  } catch {
+    // nada
+  }
+}

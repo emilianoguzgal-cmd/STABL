@@ -111,18 +111,22 @@ d('finanzas compartidas (Supabase local)', () => {
   it('crear grupo y entrar con código', async () => {
     const g = await createGroup('Casa', 'Ana');
     groupId = g.id;
-    code = g.invite_code;
-    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
+    const inv = await a.rpc('create_shared_invite', { p_group: groupId });
+    code = inv.data![0]!.code;
+    expect(code).toMatch(/^[A-HJ-NP-Z2-9]{10}$/);
     const joined = await b.rpc('join_shared_group', {
       p_code: code.toLowerCase(),
       p_display_name: 'Beto',
     });
     expect(joined.error).toBeNull();
-    expect(joined.data).toBe(groupId);
+    expect(joined.data).toEqual({ group_id: groupId });
     const members = (await b.from('shared_members').select('display_name')).data ?? [];
     expect(members.map((m) => m.display_name).sort()).toEqual(['Ana', 'Beto']);
-    const bad = await c.rpc('join_shared_group', { p_code: 'ZZZZZZZZ', p_display_name: 'Caro' });
-    expect(bad.error?.message).toMatch(/Código no válido/);
+    const bad = await c.rpc('join_shared_group', {
+      p_code: 'ZZZZZZZZZZ',
+      p_display_name: 'Caro',
+    });
+    expect(bad.data).toEqual({ error: 'codigo' });
   });
 
   it('gasto sin internet: se sube una vez y Beto lo ve; "Beto te debe $450"', async () => {
@@ -243,9 +247,7 @@ d('finanzas compartidas (Supabase local)', () => {
       false,
     );
     // Y tampoco crear grupos a mano (solo con create_shared_group)
-    const direct = await c
-      .from('shared_groups')
-      .insert({ name: 'X', invite_code: 'ABCDEFGH', created_by: cId });
+    const direct = await c.from('shared_groups').insert({ name: 'X', created_by: cId });
     expect(direct.error).not.toBeNull();
   });
 

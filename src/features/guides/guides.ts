@@ -172,7 +172,11 @@ export const GUIDES: Record<GuideId, readonly GuideStep[]> = {
       body: 'Ya simplificado: menos pagos.',
     },
     { target: 'grupo.gasto', title: 'Agrega un gasto', body: 'Se divide entre todos.' },
-    { target: 'grupo.invitar', title: 'Invita con el código', body: 'Compártelo por mensaje.' },
+    {
+      target: 'grupo.invitar',
+      title: 'Invita con un código',
+      body: 'Sirve una vez y vence en 7 días.',
+    },
   ],
   ajustes: [
     { target: 'ajustes.plan', title: 'Tu plan', body: 'Ve todo lo que incluye Pro.' },

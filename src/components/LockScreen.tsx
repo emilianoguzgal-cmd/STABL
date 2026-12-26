@@ -4,15 +4,20 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { logSecurityEvent } from '@/features/auth/security';
+import { setSignedOutNotice } from '@/features/auth/securityLogic';
 import {
   authenticateBiometric,
   clearSecurity,
+  getPinFailures,
   getPinLength,
   hasPin,
   isBiometricEnabled,
-  verifyPin,
+  MAX_PIN_ATTEMPTS,
+  registerPinAttempt,
 } from '@/features/security/pin';
 import { useLock } from '@/features/security/LockProvider';
+import { reportSecuritySignal } from '@/lib/crashReporting';
 import { radius, spacing, useTheme } from '@/theme';
 
 import { Logo } from './Logo';
@@ -37,11 +42,12 @@ export function LockScreen() {
   }, [unlock]);
 
   useEffect(() => {
-    Promise.all([isBiometricEnabled(), hasPin(), getPinLength()])
-      .then(([b, p, len]) => {
+    Promise.all([isBiometricEnabled(), hasPin(), getPinLength(), getPinFailures()])
+      .then(([b, p, len, fails]) => {
         setBio(b);
         setPinSet(p);
         setPinLength(len);
+        setAttempts(fails);
         if (b) tryBio();
       })
       .catch(() => undefined);
@@ -60,15 +66,28 @@ export function LockScreen() {
     const next = (pin + k).slice(0, pinLength);
     setPin(next);
     if (next.length < pinLength) return;
-    if (await verifyPin(next)) {
+    const res = await registerPinAttempt(next);
+    if (res.ok) {
       unlock();
       return;
     }
-    {
-      setAttempts((a) => a + 1);
-      setError('PIN incorrecto. Intenta de nuevo.');
-      setPin('');
+    setPin('');
+    setAttempts(MAX_PIN_ATTEMPTS - res.left);
+    if (res.signOut) {
+      // 5 intentos: por seguridad se cierra la sesión y hay que entrar con correo
+      await logSecurityEvent('pin_bloqueo');
+      reportSecuritySignal('pin_bloqueo');
+      setSignedOutNotice('Cerramos tu sesión después de 5 intentos de PIN. Entra con tu correo.');
+      await clearSecurity();
+      await signOut();
+      unlock();
+      return;
     }
+    setError(
+      res.left === 1
+        ? 'PIN incorrecto. Te queda 1 intento.'
+        : `PIN incorrecto. Te quedan ${res.left} intentos.`,
+    );
   };
 
   const forgot = async () => {

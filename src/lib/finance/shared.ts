@@ -249,15 +249,40 @@ export function groupSummary(expenses: readonly SharedExpense[]): GroupSummary {
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+/** Las invitaciones son de un uso, vencen en 7 días y tienen 10 caracteres (~50 bits al azar). */
+export const INVITE_CODE_LENGTH = 10;
+
 /** Normaliza lo que escribe la persona: sin espacios ni guiones, en mayúsculas. */
 export function normalizeInviteCode(text: string): string | null {
   const c = text.toUpperCase().replace(/[\s-]/g, '');
-  if (c.length !== 8) return null;
+  if (c.length !== INVITE_CODE_LENGTH) return null;
   for (const ch of c) if (!CODE_CHARS.includes(ch)) return null;
   return c;
 }
 
-/** "ABCD2345" → "ABCD-2345" (más fácil de dictar). */
+/** "ABCDE2345K" → "ABCDE-2345K" (más fácil de dictar). */
 export function formatInviteCode(code: string): string {
-  return code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+  return code.length === INVITE_CODE_LENGTH ? `${code.slice(0, 5)}-${code.slice(5)}` : code;
+}
+
+export type JoinResult = { ok: true; groupId: string } | { ok: false; reason: 'codigo' | 'limite' };
+
+/** Respuesta de join_shared_group: {group_id} o {error: 'codigo' | 'limite'}. */
+export function parseJoinResult(data: unknown): JoinResult {
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    const o = data as Record<string, unknown>;
+    if (typeof o.group_id === 'string') return { ok: true, groupId: o.group_id };
+    if (o.error === 'limite') return { ok: false, reason: 'limite' };
+  }
+  return { ok: false, reason: 'codigo' };
+}
+
+/** "Vence en 7 días" / "Vence mañana" / "Vence hoy" / "Ya venció". */
+export function inviteExpiresIn(expiresAt: string, now: Date = new Date()): string {
+  const ms = new Date(expiresAt).getTime() - now.getTime();
+  if (!(ms > 0)) return 'Ya venció';
+  const days = Math.floor(ms / 86_400_000);
+  if (days >= 2) return `Vence en ${days} días`;
+  if (days === 1) return 'Vence mañana';
+  return 'Vence hoy';
 }

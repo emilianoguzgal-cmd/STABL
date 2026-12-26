@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Switch } from 'react-native';
 
 import { Banner, Button, Card, Field, OptionPill, Row, Screen, T } from '@/components/ui';
+import { AccountSecurity } from '@/features/auth/AccountSecurity';
 import {
   biometricAvailable,
   getLockMode,
@@ -85,6 +86,7 @@ export default function SeguridadScreen() {
 
   return (
     <Screen edges={[]}>
+      <AccountSecurity />
       {msg ? (
         <Banner
           tone={msg.tone}

@@ -265,6 +265,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"security_events": {
+                  Row: {
+                    "created_at": string,"detail": string | null,"event": string,"id": number,"user_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"detail"?: string | null,"event": string,"id"?: never,"user_id"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"detail"?: string | null,"event"?: string,"id"?: never,"user_id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"shared_expenses": {
                   Row: {
                     "amount": number,"category_slug": string | null,"created_at": string,"created_by": string,"date": string,"description": string,"group_id": string,"id": string,"paid_by": string,"shares": NonNullable<Json>,"split_type": string,"updated_at": string
@@ -287,17 +301,37 @@ isOneToOne: false
                   ]
                 },"shared_groups": {
                   Row: {
-                    "created_at": string,"created_by": string,"id": string,"invite_code": string,"is_archived": boolean,"name": string,"updated_at": string
+                    "created_at": string,"created_by": string,"id": string,"is_archived": boolean,"name": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"id"?: string,"invite_code": string,"is_archived"?: boolean,"name": string,"updated_at"?: string
+                    "created_at"?: string,"created_by": string,"id"?: string,"is_archived"?: boolean,"name": string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"id"?: string,"invite_code"?: string,"is_archived"?: boolean,"name"?: string,"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string,"id"?: string,"is_archived"?: boolean,"name"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
+                  ]
+                },"shared_invites": {
+                  Row: {
+                    "code_hash": string,"created_at": string,"created_by": string,"expires_at": string,"group_id": string,"id": string,"used_at": string | null,"used_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code_hash": string,"created_at"?: string,"created_by": string,"expires_at"?: string,"group_id": string,"id"?: string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Update: {
+                    "code_hash"?: string,"created_at"?: string,"created_by"?: string,"expires_at"?: string,"group_id"?: string,"id"?: string,"used_at"?: string | null,"used_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "shared_invites_group_id_fkey"
+      columns: ["group_id"]
+isOneToOne: false
+      referencedRelation: "shared_groups"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"shared_members": {
                   Row: {
@@ -388,7 +422,6 @@ isOneToOne: false
               "created_at": string,
 "created_by": string,
 "id": string,
-"invite_code": string,
 "is_archived": boolean,
 "name": string,
 "updated_at": string
@@ -399,11 +432,25 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_shared_invite":
+{ Args: { "p_group": string }; Returns: {
+              "code": string,"expires_at": string
+            }[]
+                           },
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"edge_rate_limit":
+{ Args: { "p_bucket": string,"p_max": number,"p_window_seconds": number }; Returns: boolean
+                           },
 "join_shared_group":
-{ Args: { "p_code": string,"p_display_name": string }; Returns: string
+{ Args: { "p_code": string,"p_display_name": string }; Returns: Json
+                           },
+"log_security_event":
+{ Args: { "p_event": string }; Returns: undefined
+                           },
+"verify_cron_secret":
+{ Args: { "p_secret": string }; Returns: boolean
                            }
           }
           Enums: {

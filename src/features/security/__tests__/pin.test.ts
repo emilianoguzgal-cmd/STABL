@@ -27,6 +27,10 @@ jest.mock('expo-local-authentication', () => ({
 
 // eslint-disable-next-line import/first
 import {
+  clearSecurity,
+  getPinFailures,
+  MAX_PIN_ATTEMPTS,
+  registerPinAttempt,
   getLockMode,
   getPinLength,
   hasPin,
@@ -64,5 +68,46 @@ describe('PIN', () => {
     expect(await hasPin()).toBe(false);
     expect(await getLockMode()).toBe('desactivado');
     expect(await verifyPin('123456')).toBe(false);
+  });
+});
+
+describe('intentos de PIN', () => {
+  beforeEach(() => mockStore.clear());
+
+  it('después de 5 intentos fallidos pide cerrar sesión', async () => {
+    await setPin('1234');
+    expect(MAX_PIN_ATTEMPTS).toBe(5);
+    for (let i = 1; i <= 4; i++) {
+      const r = await registerPinAttempt('0000');
+      expect(r).toEqual({ ok: false, left: 5 - i, signOut: false });
+    }
+    expect(await registerPinAttempt('9999')).toEqual({ ok: false, left: 0, signOut: true });
+  });
+
+  it('acertar reinicia el conteo', async () => {
+    await setPin('1234');
+    await registerPinAttempt('0000');
+    await registerPinAttempt('0000');
+    expect(await registerPinAttempt('1234')).toEqual({ ok: true, left: 5, signOut: false });
+    expect(await getPinFailures()).toBe(0);
+  });
+
+  it('cerrar y abrir la app no reinicia el conteo (se guarda en el llavero)', async () => {
+    await setPin('1234');
+    await registerPinAttempt('0000');
+    await registerPinAttempt('0000');
+    await registerPinAttempt('0000');
+    expect(await getPinFailures()).toBe(3);
+    expect(mockStore.get('stabl.pin.fails')).toBe('3');
+  });
+
+  it('crear PIN nuevo o salir limpia el conteo', async () => {
+    await setPin('1234');
+    await registerPinAttempt('0000');
+    await setPin('5678');
+    expect(await getPinFailures()).toBe(0);
+    await registerPinAttempt('0000');
+    await clearSecurity();
+    expect(await getPinFailures()).toBe(0);
   });
 });

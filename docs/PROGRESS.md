@@ -70,3 +70,26 @@ El botón aparece solo cuando Google ya está activado.
 | Spotlight: hueco con la forma del elemento, anillo de luz, flecha, transición suave (7 pruebas de geometría) | ✅ probado en web: claro, oscuro y letra grande |
 | Guías para todas las pantallas y funciones (21 + guía de Pro; tabla en docs/GUIAS.md) | ✅ |
 | Pesos enteros en sugerencias ("Aparta $885", no "$884.62") | ✅ |
+
+## Seguridad antes de lanzar (26/12/2026)
+
+Revisión completa y protecciones activas. Detalle, gravedad y plan de respuesta en `docs/SEGURIDAD.md`.
+
+- **Revisión**: RLS en todas las tablas y funciones, con 25 pruebas de integración nuevas (leer, crear, editar y borrar de otra persona; compartidas; préstamos; anon; funciones internas). El Security Advisor de la nube quedó en 1 aviso (contraseñas filtradas, requiere plan Pro). gitleaks revisó 68 commits: sin llaves. npm audit revisado.
+- **Corregido**: invitaciones de un uso que vencen en 7 días, con 10 caracteres y límite de intentos; creador y autor ya no se pueden cambiar; `banxico-fx` exige el secreto del cron y tiene límite por IP; la sesión está en el llavero; el contenido se tapa en la vista de apps abiertas; el PIN cierra la sesión a los 5 intentos; se agregaron índices.
+- **Nuevo**: verificación en dos pasos (TOTP, Ajustes → Seguridad) exigida por la base; registro de actividad; cerrar sesión en todos los dispositivos; cambiar contraseña; recuperar contraseña con código; CAPTCHA invisible (Turnstile) listo.
+- **En la nube**: migración `20261226000001_seguridad` aplicada; secreto del cron creado en Vault; limpieza diaria programada.
+- **Pruebas**: 656 unitarias y 52 de integración (25 nuevas de seguridad).
+
+### Lo que tienes que hacer tú (Seguridad)
+
+Paso a paso en `docs/SEGURIDAD.md` → "Lo que tienes que hacer tú":
+
+1. 2FA en GitHub, Supabase, Expo, Google y el correo del proyecto.
+2. GitHub: secret scanning, push protection, Dependabot y reglas de `main`.
+3. Supabase Auth: contraseña mínima 8 (hoy es 6 en la nube), *Secure password change*, límites en 15 y **plantilla del correo "Reset Password"** con el código (sin ella, recuperar no funciona).
+4. SSL obligatorio: `npx supabase ssl-enforcement update --enable-db-ssl-enforcement --experimental`.
+5. Turnstile: crear el widget, poner la site key en EAS, publicar y **después** la llave secreta en Supabase.
+6. Alertas en Sentry (`seguridad:*`).
+7. Linode: no se usa para STABL. Bórralo si no lo usas para otra cosa.
+8. Desplegar `banxico-fx`: `npx supabase functions deploy banxico-fx` (se bloqueó por permisos; la función vieja sigue funcionando).

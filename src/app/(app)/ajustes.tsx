@@ -178,7 +178,7 @@ export default function Ajustes() {
       <LinkList
         items={[
           {
-            title: 'PIN y biometría',
+            title: 'Seguridad',
             icon: 'lock-closed-outline',
             href: '/config/seguridad',
           },
@@ -240,7 +240,7 @@ export default function Ajustes() {
               style={{ flex: 1 }}
               onPress={() => setConfirmOut(false)}
             />
-            <Button title="Cerrar sesión" style={{ flex: 1 }} onPress={signOut} />
+            <Button title="Cerrar sesión" style={{ flex: 1 }} onPress={() => void signOut()} />
           </Row>
         </Card>
       )}

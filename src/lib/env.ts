@@ -9,8 +9,13 @@ export const env = {
   posthogHost: process.env.EXPO_PUBLIC_POSTHOG_HOST || 'https://us.i.posthog.com',
   /** DSN de Sentry: es público por diseño (solo permite mandar reportes). */
   sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',
+  /** Cloudflare Turnstile: la site key es pública por diseño; la secreta va solo en Supabase. */
+  turnstileSiteKey: process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY ?? '',
+  /** Dominio con el que se carga el CAPTCHA (debe estar en la lista del sitio de Turnstile). */
+  turnstileHost: process.env.EXPO_PUBLIC_TURNSTILE_HOST || 'stabl.mx',
 } as const;
 
 export const isSupabaseConfigured = env.supabaseUrl !== '' && env.supabaseAnonKey !== '';
 export const isAnalyticsEnabled = env.posthogKey !== '';
 export const isCrashReportingEnabled = env.sentryDsn !== '';
+export const isCaptchaEnabled = env.turnstileSiteKey !== '';

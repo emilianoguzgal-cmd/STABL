@@ -24,14 +24,22 @@ import {
 import { useUserId } from '@/features/auth/AuthProvider';
 import { useCategories } from '@/features/data/queries';
 import {
+  createInvite,
   deleteSettlement,
   deleteSharedExpense,
   leaveGroup,
   setGroupArchived,
   sharedKeys,
+  type Invite,
 } from '@/features/shared/data';
 import { useShared } from '@/features/shared/hooks';
-import { formatInviteCode, formatShortDate, groupSummary, myDebts } from '@/lib/finance';
+import {
+  formatInviteCode,
+  formatShortDate,
+  groupSummary,
+  inviteExpiresIn,
+  myDebts,
+} from '@/lib/finance';
 import { useHasFeature, usePlan } from '@/lib/plan';
 import { canAddGroup } from '@/lib/planConfig';
 import { fontSize, spacing, useTheme, radius } from '@/theme';
@@ -61,6 +69,8 @@ export default function Grupo() {
   const categories = useCategories();
   const isPro = useHasFeature('compartidasPro');
   const [error, setError] = useState<string | null>(null);
+  const [inviteCode, setInviteCode] = useState<Invite | null>(null);
+  const [inviting, setInviting] = useState(false);
 
   const g = shared.groups.find((x) => x.group.id === id);
   useGuide('compartidosGrupo', !shared.loading && !!g && !g.group.is_archived);
@@ -83,16 +93,28 @@ export default function Grupo() {
   const catName = (slug: string | null) =>
     categories.data?.find((c) => c.slug === slug)?.name ?? 'Sin categoría';
   const summary = isPro ? groupSummary(g.expenses) : null;
-  const code = formatInviteCode(g.group.invite_code);
   const settled = g.mine.teDeben === 0 && g.mine.debes === 0;
 
+  // Cada invitación es nueva: un uso y vence en 7 días
   const invite = async () => {
-    const url = Linking.createURL('/compartidos/unirse', {
-      queryParams: { code: g.group.invite_code },
-    });
-    await Share.share({
-      message: `Únete a "${g.group.name}" en STABL con el código ${code}\n${url}`,
-    }).catch(() => undefined);
+    setError(null);
+    setInviting(true);
+    try {
+      const inv = await createInvite(g.group.id);
+      setInviteCode(inv);
+      const url = Linking.createURL('/compartidos/unirse', { queryParams: { code: inv.code } });
+      await Share.share({
+        message: `Únete a "${g.group.name}" en STABL con el código ${formatInviteCode(inv.code)} (sirve una vez, vence en 7 días)\n${url}`,
+      }).catch(() => undefined);
+    } catch (e) {
+      setError(
+        e instanceof Error && e.message === 'limite'
+          ? 'Demasiadas invitaciones. Espera un rato.'
+          : 'Necesitas internet para invitar.',
+      );
+    } finally {
+      setInviting(false);
+    }
   };
 
   const refresh = () => qc.invalidateQueries({ queryKey: sharedKeys.all });
@@ -215,17 +237,30 @@ export default function Grupo() {
           <>
             <Divider />
             <Row style={{ justifyContent: 'space-between' }}>
-              <View style={{ gap: 2 }}>
-                <T variant="label">Código</T>
-                <T
-                  style={{ fontSize: fontSize.lg, fontWeight: '800', letterSpacing: 1 }}
-                  accessibilityLabel={`Código ${g.group.invite_code.split('').join(' ')}`}
-                >
-                  {code}
-                </T>
+              <View style={{ gap: 2, flex: 1 }}>
+                {inviteCode ? (
+                  <>
+                    <T variant="label">Código</T>
+                    <T
+                      style={{ fontSize: fontSize.lg, fontWeight: '800', letterSpacing: 1 }}
+                      accessibilityLabel={`Código ${inviteCode.code.split('').join(' ')}`}
+                    >
+                      {formatInviteCode(inviteCode.code)}
+                    </T>
+                    <T variant="caption">Sirve una vez · {inviteExpiresIn(inviteCode.expiresAt)}</T>
+                  </>
+                ) : (
+                  <T variant="caption">Cada invitación sirve una vez y vence en 7 días.</T>
+                )}
               </View>
               <GuideTarget id="grupo.invitar" shape={radius.md}>
-                <Button title="Invitar" icon="share-outline" small onPress={invite} />
+                <Button
+                  title="Invitar"
+                  icon="share-outline"
+                  small
+                  onPress={invite}
+                  loading={inviting}
+                />
               </GuideTarget>
             </Row>
           </>

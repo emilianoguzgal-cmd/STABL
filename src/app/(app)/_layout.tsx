@@ -71,7 +71,7 @@ export default function AppLayout() {
           name="config/ingreso"
           options={{ ...header, title: 'Ingreso y fechas de pago' }}
         />
-        <Stack.Screen name="config/seguridad" options={{ ...header, title: 'PIN y biometría' }} />
+        <Stack.Screen name="config/seguridad" options={{ ...header, title: 'Seguridad' }} />
         <Stack.Screen
           name="config/notificaciones"
           options={{ ...header, title: 'Notificaciones' }}

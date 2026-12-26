@@ -20,5 +20,18 @@ describe('auth', () => {
   it('mensajes amables', () => {
     expect(authErrorMessage('Invalid login credentials')).toBe('Correo o contraseña incorrectos.');
     expect(authErrorMessage('User already registered')).toContain('ya tiene cuenta');
+    expect(
+      authErrorMessage('captcha protection: request disallowed (invalid-input-response)'),
+    ).toBe('No pudimos verificar que eres tú. Intenta de nuevo.');
+    expect(authErrorMessage('Request rate limit reached')).toContain('Demasiados intentos');
+    expect(
+      authErrorMessage('For security purposes, you can only request this after 42 seconds.'),
+    ).toContain('Demasiados intentos');
+    expect(authErrorMessage('Email not confirmed')).toContain('Confirma tu correo');
+    expect(
+      authErrorMessage(
+        'Password is known to be weak and easy to guess, please choose a different one.',
+      ),
+    ).toContain('filtraciones');
   });
 });

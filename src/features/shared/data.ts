@@ -9,7 +9,9 @@ import { nowIso, offlineWrite, registerCacheRule } from '@/features/offline/runt
 import {
   myPosition,
   groupBalances,
+  parseJoinResult,
   sharedForPeriod,
+  type JoinResult,
   type PeriodRange,
   type Share,
   type SharedExpense,
@@ -150,13 +152,28 @@ export async function createGroup(name: string, displayName: string): Promise<Sh
   return data as SharedGroupRow;
 }
 
-export async function joinGroup(code: string, displayName: string): Promise<string> {
+/** Entrar con una invitación (un uso, 7 días). No lanza error si el código no sirve. */
+export async function joinGroup(code: string, displayName: string): Promise<JoinResult> {
   const { data, error } = await supabase.rpc('join_shared_group', {
     p_code: code,
     p_display_name: displayName,
   });
-  if (error || !data) throw new Error(error?.message ?? 'Sin datos');
-  return data as string;
+  if (error) throw new Error(error.message);
+  return parseJoinResult(data);
+}
+
+export interface Invite {
+  code: string;
+  expiresAt: string;
+}
+
+/** Nueva invitación de un uso para el grupo (vence en 7 días). */
+export async function createInvite(groupId: string): Promise<Invite> {
+  const { data, error } = await supabase.rpc('create_shared_invite', { p_group: groupId });
+  if (error) throw new Error(/Demasiados/.test(error.message) ? 'limite' : error.message);
+  const row = data?.[0];
+  if (!row) throw new Error('Sin datos');
+  return { code: row.code, expiresAt: row.expires_at };
 }
 
 export async function leaveGroup(groupId: string, userId: string): Promise<void> {

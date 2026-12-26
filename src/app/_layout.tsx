@@ -12,6 +12,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfigMissing } from '@/components/ConfigMissing';
 import { LockScreen } from '@/components/LockScreen';
+import { MfaScreen } from '@/components/MfaScreen';
+import { AppSwitcherShield } from '@/components/AppSwitcherShield';
 import { CrashState, ErrorState, OfflineFirstRun } from '@/components/LoadState';
 import { Loading } from '@/components/ui';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
@@ -50,7 +52,7 @@ const persister = createAsyncStoragePersister({
 });
 
 function RootNavigator() {
-  const { session, loading } = useAuth();
+  const { session, loading, needsMfa } = useAuth();
   const profile = useProfile();
   const restoring = useIsRestoring();
 
@@ -60,6 +62,12 @@ function RootNavigator() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => undefined);
   }, [ready]);
+
+  // Tiene verificación en dos pasos: sin el código no se muestra ni se pide nada
+  if (!loading && session && needsMfa) {
+    SplashScreen.hideAsync().catch(() => undefined);
+    return <MfaScreen />;
+  }
 
   if (!ready) {
     // Primera vez sin internet: aún no hay datos guardados que mostrar
@@ -141,6 +149,7 @@ export default function RootLayout() {
                       <RootNavigator />
                     </PrivacyProvider>
                   </AuthProvider>
+                  <AppSwitcherShield />
                 </OfflineProvider>
               </PersistQueryClientProvider>
             ) : (
