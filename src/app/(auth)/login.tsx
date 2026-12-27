@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
@@ -21,9 +21,11 @@ export default function LoginScreen() {
   // Por ejemplo: "cerramos tu sesión después de 5 intentos de PIN"
   const [notice] = useState(takeSignedOutNotice);
   const { captcha, getToken } = useCaptcha();
+  // Viene de "Revisa tu correo" después de confirmar con el botón del correo
+  const { email: emailParam } = useLocalSearchParams<{ email?: string }>();
   const { control, handleSubmit, formState } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: '', password: '' },
+    defaultValues: { email: emailParam ?? '', password: '' },
   });
 
   const onSubmit = handleSubmit(async (values) => {

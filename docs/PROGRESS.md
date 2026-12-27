@@ -103,6 +103,8 @@ Paso a paso en `docs/SEGURIDAD.md` → "Lo que tienes que hacer tú":
 - **Respaldo**: https://stabl.expo.app ("Correo confirmado. Ya puedes regresar a la app"), publicada con EAS Hosting (`npm run hosting:publicar`).
 - **Pruebas**: 660 unitarias y 55 de integración (3 nuevas que leen el correo real de Supabase local); flujo completo en la app web: registro → código mal → código bien → onboarding; recuperar con código mal y bien; entrar sin confirmar; reenviar; cambiar correo.
 
+- **En la nube (CLI)**: Site URL `https://stabl.expo.app`, Redirect URLs y código de 6. Las plantillas no se pudieron subir: el plan gratis no deja cambiarlas con el correo de prueba de Supabase. Mientras tanto el correo trae un botón que confirma y lleva a stabl.expo.app; la app tiene "Ya confirmé con el botón del correo".
+
 ### Lo que tienes que hacer tú (Correos)
 
-Paso a paso en `docs/CORREOS.md`: Site URL `https://stabl.expo.app`, Redirect URLs, **largo del código en 6** (hoy 8) y las plantillas *Confirm signup* y *Reset Password*. Si inicias sesión en el CLI (`npx supabase login`), lo puedo subir yo.
+Configurar un SMTP propio (Resend o Brevo, gratis) en Supabase → Project Settings → Authentication → SMTP Settings. Paso a paso en `docs/CORREOS.md`. Después dime y subo las plantillas con el CLI; hasta entonces **recuperar contraseña no funciona en la nube**.

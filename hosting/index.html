@@ -29,12 +29,28 @@
 <body>
   <main>
     <p class="logo">STABL</p>
-    <div class="check" aria-hidden="true">
+    <div class="check" id="icon" aria-hidden="true">
       <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14724A" stroke-width="3"
         stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
     </div>
-    <h1>Correo confirmado</h1>
-    <p>Ya puedes regresar a la app.</p>
+    <h1 id="title">Correo confirmado</h1>
+    <p id="text">Ya puedes regresar a la app.</p>
   </main>
+  <script>
+    // Supabase regresa aquí con datos en el "#". No se usan: se borran de la barra de direcciones.
+    (function () {
+      var p = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
+      if (location.hash || location.search) history.replaceState(null, '', location.pathname);
+      var title = document.getElementById('title'), text = document.getElementById('text');
+      if (p.get('error') || p.get('error_code')) {
+        document.getElementById('icon').style.display = 'none';
+        title.textContent = 'Este link ya no sirve';
+        text.textContent = 'Caducó o ya se usó. Abre STABL y pide un código nuevo.';
+      } else if (p.get('type') === 'recovery') {
+        title.textContent = 'Regresa a la app';
+        text.textContent = 'Para cambiar tu contraseña, abre STABL y escribe el código del correo.';
+      }
+    })();
+  </script>
 </body>
 </html>

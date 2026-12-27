@@ -110,8 +110,14 @@ export default function VerificarScreen() {
           variant="ghost"
           onPress={() => router.replace({ pathname: '/registro', params: { email } })}
         />
+        <Button
+          title="Ya confirmé con el botón del correo"
+          variant="ghost"
+          onPress={() => router.replace({ pathname: '/login', params: { email } })}
+        />
         <T variant="caption" align="center">
-          ¿No llega? Busca en spam o promociones. El código vence en 1 hora.
+          ¿No llega? Busca en spam o promociones. El código vence en 1 hora. Si el correo trae un
+          botón en lugar de código, tócalo y después entra con tu contraseña.
         </T>
       </Screen>
     </KeyboardAvoidingView>
