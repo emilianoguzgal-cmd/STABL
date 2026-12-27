@@ -124,7 +124,7 @@ export function authErrorMessage(message: string): string {
   if (m.includes('captcha')) return 'No pudimos verificar que eres tú. Intenta de nuevo.';
   if (m.includes('rate limit') || m.includes('too many') || m.includes('security purposes'))
     return 'Demasiados intentos. Espera unos minutos e intenta de nuevo.';
-  if (m.includes('email not confirmed')) return 'Confirma tu correo con el link que te mandamos.';
+  if (m.includes('email not confirmed')) return 'Confirma tu correo con el código que te mandamos.';
   if (m.includes('pwned') || m.includes('weak') || m.includes('leaked'))
     return 'Esa contraseña apareció en filtraciones. Elige otra.';
   if (m.includes('already registered') || m.includes('already been registered'))

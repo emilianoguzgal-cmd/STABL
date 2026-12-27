@@ -120,7 +120,7 @@ En el repo → Settings:
 - **Sign In / Providers → Email**: deja prendido *Confirm email* (ya lo está). Prende *Secure password change*.
 - **Policies / Passwords**: *Minimum password length* = **8**. *Password requirements*: letras y números. *Leaked password protection*: prende si tienes plan Pro (en el gratis no aparece).
 - **Rate Limits**: los de hoy ya están activos (30 inicios de sesión o registros cada 5 min por IP; 30 verificaciones). Para lanzar te recomiendo inicio de sesión y registro en **15**.
-- **Emails → Reset Password**: asunto *Tu código para recuperar la contraseña*. En el cuerpo pega el contenido de `supabase/templates/recuperar.html`. **Sin esto, la recuperación no manda el código.**
+- **Correos con código (Site URL, largo del código, plantillas *Confirm signup* y *Reset Password*)**: paso a paso en `docs/CORREOS.md`.
 - **Emails → Security notifications** (si aparece): prende *Password changed*, *Email address changed* y *MFA method added/removed*.
 - **Multi-Factor**: TOTP ya está prendido. No lo apagues.
 

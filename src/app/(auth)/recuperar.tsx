@@ -2,41 +2,55 @@ import { Link } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 
+import { CodeBoxes } from '@/components/CodeBoxes';
 import { Banner, Button, Field, Screen, T } from '@/components/ui';
 import { authErrorMessage } from '@/features/auth/AuthProvider';
 import { useCaptcha } from '@/features/auth/Captcha';
 import {
-  cleanRecoveryCode,
-  isValidRecoveryCode,
-  passwordProblem,
-} from '@/features/auth/securityLogic';
+  isCompleteOtp,
+  isValidEmail,
+  otpProblem,
+  otpProblemMessage,
+  resendLabel,
+} from '@/features/auth/otp';
+import { passwordProblem } from '@/features/auth/securityLogic';
+import { useResendTimer } from '@/features/auth/useResendTimer';
 import { reportSecuritySignal, securitySignalFor } from '@/lib/crashReporting';
 import { supabase } from '@/lib/supabase/client';
 import { spacing, useTheme } from '@/theme';
 
+type Step = 'correo' | 'codigo' | 'contrasena';
+
 /**
- * Recuperar contraseña con un código que llega al correo (funciona en Expo Go, sin links).
+ * Olvidé mi contraseña: correo → código de 6 números → contraseña nueva (sin links).
  * Siempre decimos lo mismo, exista o no la cuenta, para no revelar qué correos usan STABL.
+ * El código se revisa al guardar: si lo revisáramos antes, Supabase abriría la sesión y la
+ * app saltaría a la pantalla principal sin dejar poner la contraseña.
  */
 export default function RecuperarScreen() {
   const { colors } = useTheme();
   const { captcha, getToken } = useCaptcha();
-  const [step, setStep] = useState<'correo' | 'codigo'>('correo');
+  const { sentAt, wait, markSent } = useResendTimer(null);
+  const [step, setStep] = useState<Step>('correo');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
   const send = async () => {
-    const clean = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(clean)) return setError('Escribe un correo válido.');
+    if (!isValidEmail(email)) return setError('Escribe un correo válido.');
+    if (wait > 0) return;
     setBusy(true);
     setError(null);
+    setInfo(null);
     try {
       const captchaToken = await getToken();
-      const { error: e } = await supabase.auth.resetPasswordForEmail(clean, { captchaToken });
+      const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        captchaToken,
+      });
       // Solo mostramos errores que no dicen si la cuenta existe
       const signal = e ? securitySignalFor(e.message) : null;
       if (signal) reportSecuritySignal(signal);
@@ -44,6 +58,9 @@ export default function RecuperarScreen() {
         setError(authErrorMessage(e.message));
         return;
       }
+      markSent();
+      setCode('');
+      if (step === 'codigo') setInfo('Te mandamos un código nuevo. El anterior ya no sirve.');
       setStep('codigo');
     } catch (err) {
       setError(err instanceof Error ? err.message : authErrorMessage(''));
@@ -52,8 +69,14 @@ export default function RecuperarScreen() {
     }
   };
 
+  const toPassword = (value = code) => {
+    if (!isCompleteOtp(value)) return setError('Escribe los 6 números del correo.');
+    setError(null);
+    setInfo(null);
+    setStep('contrasena');
+  };
+
   const save = async () => {
-    if (!isValidRecoveryCode(code)) return setError('Escribe el código del correo.');
     const problem = passwordProblem(password, confirm);
     if (problem) return setError(problem);
     setBusy(true);
@@ -65,11 +88,9 @@ export default function RecuperarScreen() {
     });
     if (e) {
       setBusy(false);
-      setError(
-        /expired|invalid/i.test(e.message)
-          ? 'El código no sirve o ya venció. Pide otro.'
-          : authErrorMessage(e.message),
-      );
+      setCode('');
+      setStep('codigo');
+      setError(otpProblemMessage(otpProblem(e.message, sentAt, Date.now())));
       return;
     }
     // Ya hay sesión: la app pasa a la pantalla principal mientras se guarda la contraseña
@@ -82,11 +103,14 @@ export default function RecuperarScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <Screen contentStyle={{ justifyContent: 'center', flexGrow: 1, gap: spacing.md }}>
-        <T variant="title">Recuperar contraseña</T>
+        <T variant="title">
+          {step === 'contrasena' ? 'Tu contraseña nueva' : 'Recuperar contraseña'}
+        </T>
         {error ? <Banner tone="warning" icon="alert-circle" title={error} /> : null}
+        {info ? <Banner tone="primary" icon="mail" title={info} /> : null}
         {step === 'correo' ? (
           <>
-            <T color={colors.textMuted}>Te mandamos un código a tu correo.</T>
+            <T color={colors.textMuted}>Te mandamos un código de 6 números a tu correo.</T>
             <Field
               label="Correo"
               autoCapitalize="none"
@@ -100,28 +124,51 @@ export default function RecuperarScreen() {
             {captcha}
             <Button title="Mandar código" onPress={send} loading={busy} />
           </>
+        ) : step === 'codigo' ? (
+          <>
+            <T color={colors.textMuted}>
+              Si hay una cuenta con {email.trim()}, te llegó un código de 6 números.
+            </T>
+            <CodeBoxes
+              value={code}
+              onChange={(c) => {
+                setCode(c);
+                if (error) setError(null);
+              }}
+              onComplete={toPassword}
+              error={!!error}
+            />
+            {captcha}
+            <Button title="Seguir" onPress={() => toPassword()} />
+            <Button
+              title={resendLabel(wait)}
+              variant="ghost"
+              disabled={wait > 0}
+              loading={busy}
+              onPress={send}
+            />
+            <Button
+              title="Cambiar correo"
+              variant="ghost"
+              onPress={() => {
+                setStep('correo');
+                setCode('');
+                setError(null);
+                setInfo(null);
+              }}
+            />
+          </>
         ) : (
           <>
-            <Banner
-              tone="primary"
-              icon="mail"
-              title="Si hay una cuenta con ese correo, te llegó un código."
-            />
+            <T color={colors.textMuted}>Mínimo 8 caracteres.</T>
             <Field
-              label="Código del correo"
-              keyboardType="number-pad"
-              textContentType="oneTimeCode"
-              autoComplete="one-time-code"
-              value={code}
-              onChangeText={(t) => setCode(cleanRecoveryCode(t))}
-            />
-            <Field
-              label="Contraseña nueva (mínimo 8)"
+              label="Contraseña nueva"
               secureTextEntry
               textContentType="newPassword"
               autoComplete="new-password"
               value={password}
               onChangeText={setPassword}
+              autoFocus
             />
             <Field
               label="Repite la contraseña"
@@ -133,11 +180,11 @@ export default function RecuperarScreen() {
             />
             <Button title="Guardar contraseña" onPress={save} loading={busy} />
             <Button
-              title="Mandar otro código"
+              title="Cambiar el código"
               variant="ghost"
               onPress={() => {
-                setStep('correo');
-                setCode('');
+                setStep('codigo');
+                setError(null);
               }}
             />
           </>

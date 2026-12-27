@@ -66,12 +66,6 @@ export function takeSignedOutNotice(): string | null {
   return n;
 }
 
-/** Código del correo para recuperar la contraseña (Supabase manda de 6 a 10 números). */
-export function cleanRecoveryCode(text: string): string {
-  return text.replace(/\D/g, '').slice(0, 10);
-}
-export const isValidRecoveryCode = (code: string) => /^\d{6,10}$/.test(code);
-
 /** El QR de Supabase llega como data URI de SVG; react-native-svg necesita el XML. */
 export function qrSvgMarkup(dataUri: string): string | null {
   const comma = dataUri.indexOf(',');

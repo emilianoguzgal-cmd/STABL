@@ -93,3 +93,16 @@ Paso a paso en `docs/SEGURIDAD.md` → "Lo que tienes que hacer tú":
 6. Alertas en Sentry (`seguridad:*`).
 7. Linode: no se usa para STABL. Bórralo si no lo usas para otra cosa.
 8. Desplegar `banxico-fx`: `npx supabase functions deploy banxico-fx` (se bloqueó por permisos; la función vieja sigue funcionando).
+
+## Correos con código de 6 números (27/12/2026)
+
+- **Problema**: el correo de confirmación llevaba a `localhost` (Site URL sin configurar en la nube).
+- **Confirmar cuenta**: después de registrarse, la app abre "Revisa tu correo" con 6 casillas, "Reenviar código" (espera de 60 s) y "Cambiar correo". Con el código correcto la cuenta queda confirmada y sigue al onboarding. Avisos claros si el código está mal o caducó. Si alguien entra sin haber confirmado, también llega a esta pantalla.
+- **Recuperar contraseña**: correo → código de 6 números → pantalla de contraseña nueva.
+- **Plantillas**: `supabase/templates/confirmar.html` y `recuperar.html` ("Tu código de STABL es: 123456", sin links).
+- **Respaldo**: https://stabl.expo.app ("Correo confirmado. Ya puedes regresar a la app"), publicada con EAS Hosting (`npm run hosting:publicar`).
+- **Pruebas**: 660 unitarias y 55 de integración (3 nuevas que leen el correo real de Supabase local); flujo completo en la app web: registro → código mal → código bien → onboarding; recuperar con código mal y bien; entrar sin confirmar; reenviar; cambiar correo.
+
+### Lo que tienes que hacer tú (Correos)
+
+Paso a paso en `docs/CORREOS.md`: Site URL `https://stabl.expo.app`, Redirect URLs, **largo del código en 6** (hoy 8) y las plantillas *Confirm signup* y *Reset Password*. Si inicias sesión en el CLI (`npx supabase login`), lo puedo subir yo.

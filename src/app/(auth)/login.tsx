@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
@@ -42,6 +42,11 @@ export default function LoginScreen() {
       options: { captchaToken },
     });
     if (e) {
+      // Se registró pero no confirmó: lo llevamos a poner el código (puede pedir otro)
+      if (/email not confirmed/i.test(e.message)) {
+        router.push({ pathname: '/verificar', params: { email: values.email.trim() } });
+        return;
+      }
       const signal = securitySignalFor(e.message);
       if (signal) reportSecuritySignal(signal);
       setError(authErrorMessage(e.message));

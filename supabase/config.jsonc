@@ -280,9 +280,13 @@
       //   "sender_name": "Admin"
       // },
 
-      // Recuperar contraseña con código (la app no usa links). En la nube se pega la misma
-      // plantilla en Authentication → Emails → Reset Password (docs/SEGURIDAD.md).
+      // Confirmar la cuenta y recuperar la contraseña con un código de 6 números (la app no usa
+      // links). En la nube van las mismas plantillas (docs/CORREOS.md).
       "template": {
+        "confirmation": {
+          "subject": "Tu código de STABL",
+          "content_path": "./supabase/templates/confirmar.html"
+        },
         "recovery": {
           "subject": "Tu código para recuperar la contraseña",
           "content_path": "./supabase/templates/recuperar.html"

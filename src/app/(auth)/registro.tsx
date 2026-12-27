@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
@@ -14,14 +14,18 @@ import { reportSecuritySignal, securitySignalFor } from '@/lib/crashReporting';
 import { supabase } from '@/lib/supabase/client';
 import { spacing, useTheme } from '@/theme';
 
+/** Hora del envío: la pantalla del código empieza la espera de 60 s desde aquí. */
+const sentNow = () => String(Date.now());
+
 export default function SignupScreen() {
   const { colors } = useTheme();
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
   const { captcha, getToken } = useCaptcha();
+  // Viene de "Cambiar correo" en la pantalla del código
+  const { email: emailParam } = useLocalSearchParams<{ email?: string }>();
   const { control, handleSubmit, formState } = useForm<SignupValues>({
     resolver: zodResolver(signupSchema),
-    defaultValues: { name: '', email: '', password: '', confirm: '' },
+    defaultValues: { name: '', email: emailParam ?? '', password: '', confirm: '' },
   });
 
   const onSubmit = handleSubmit(async (values) => {
@@ -53,7 +57,11 @@ export default function SignupScreen() {
           .update({ display_name: values.name })
           .eq('user_id', data.user.id);
       } else {
-        setInfo('Te mandamos un correo para confirmar tu cuenta. Después inicia sesión.');
+        // Falta confirmar el correo con el código de 6 números
+        router.replace({
+          pathname: '/verificar',
+          params: { email: values.email.trim(), sent: sentNow() },
+        });
       }
     }
   });
@@ -79,7 +87,6 @@ export default function SignupScreen() {
           </T>
         </View>
         {error ? <Banner tone="warning" icon="alert-circle" title={error} /> : null}
-        {info ? <Banner tone="primary" icon="mail" title={info} /> : null}
         {fields.map((f) => (
           <Controller
             key={f.name}

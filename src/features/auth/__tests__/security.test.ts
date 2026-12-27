@@ -1,9 +1,7 @@
 import {
-  cleanRecoveryCode,
   formatEventDate,
   qrSvgMarkup,
   cleanTotpCode,
-  isValidRecoveryCode,
   isAlertEvent,
   isValidTotpCode,
   needsSecondFactor,
@@ -40,13 +38,6 @@ describe('seguridad de la cuenta', () => {
     expect(passwordProblem('1234567', '1234567')).toBe('Mínimo 8 caracteres.');
     expect(passwordProblem('12345678', '12345679')).toBe('Las contraseñas no coinciden.');
     expect(passwordProblem('12345678', '12345678')).toBeNull();
-  });
-
-  it('código para recuperar la contraseña', () => {
-    expect(cleanRecoveryCode('1234 5678')).toBe('12345678');
-    expect(isValidRecoveryCode('12345678')).toBe(true);
-    expect(isValidRecoveryCode('123456')).toBe(true);
-    expect(isValidRecoveryCode('12345')).toBe(false);
   });
 
   it('QR de la app de autenticación', () => {
