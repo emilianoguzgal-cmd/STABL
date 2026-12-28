@@ -105,6 +105,8 @@ Paso a paso en `docs/SEGURIDAD.md` → "Lo que tienes que hacer tú":
 
 - **En la nube (CLI)**: Site URL `https://stabl.expo.app`, Redirect URLs y código de 6. Las plantillas no se pudieron subir: el plan gratis no deja cambiarlas con el correo de prueba de Supabase. Mientras tanto el correo trae un botón que confirma y lleva a stabl.expo.app; la app tiene "Ya confirmé con el botón del correo".
 
+- **28/12/2026**: SMTP propio (Brevo) configurado y plantillas con código subidas con el CLI. Recuperar contraseña ya funciona en la nube.
+
 ### Lo que tienes que hacer tú (Correos)
 
-Configurar un SMTP propio (Resend o Brevo, gratis) en Supabase → Project Settings → Authentication → SMTP Settings. Paso a paso en `docs/CORREOS.md`. Después dime y subo las plantillas con el CLI; hasta entonces **recuperar contraseña no funciona en la nube**.
+Probar en el iPhone: crea una cuenta con un correo tuyo y revisa que llegue "Tu código de STABL es: …" sin links (busca también en spam la primera vez). Después prueba "¿Olvidaste tu contraseña?".

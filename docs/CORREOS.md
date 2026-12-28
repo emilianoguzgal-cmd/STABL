@@ -21,33 +21,16 @@ Hecho con el CLI (`supabase config push`, revisado antes con `config diff`; solo
 - **Redirect URLs**: `https://stabl.expo.app/**` y `stabl://**`.
 - **Largo del código**: 6 (antes 8). Vence en 1 hora.
 
-**Falta: las plantillas.** Supabase no deja cambiar plantillas en el plan gratis con su correo
-de prueba ("Email template modification is not available for free tier projects using the default
-email provider"). Hasta que haya un SMTP propio, los correos traen un **botón** en vez del código:
+- **SMTP propio**: Brevo (configurado en el panel, 28/12/2026). El límite de correos por hora quedó en 30.
+- **Plantillas**: *Confirm signup* y *Reset Password* subidas con el CLI (28/12/2026). Los correos traen
+  "Tu código de STABL es: 123456" sin links. Confirmar cuenta y recuperar contraseña funcionan con código.
 
-- Confirmar cuenta: el botón confirma y abre stabl.expo.app ("Correo confirmado"). En la app,
-  "Ya confirmé con el botón del correo" lleva a entrar con el correo ya escrito.
-- Recuperar contraseña: **no funciona** hasta tener las plantillas (el correo no trae código).
-- Además, el correo de prueba de Supabase solo manda unos pocos correos por hora: no sirve para lanzar.
+Para subirlas otra vez después de cambiarlas: `config pull` a una carpeta temporal, copiar
+`supabase/templates/`, `config diff` (deben salir solo las plantillas) y `config push`. El SMTP no se
+toca: `config pull` no lo trae y `push` no cambia lo que solo existe en la nube.
 
-## Lo que tienes que hacer tú: SMTP propio (15 min, gratis)
-
-1. Crea una cuenta en un servicio de correo:
-   - **Resend** (resend.com, 3,000 correos al mes gratis) si tienes un dominio (por ejemplo stabl.mx):
-     *Domains → Add domain* y copia los registros DNS que te da. Luego *API Keys → Create*.
-   - **Brevo** (brevo.com, 300 al día gratis) si no tienes dominio: *Senders → Add sender* con tu correo
-     y confírmalo. Luego *SMTP & API → SMTP* para ver usuario y llave.
-2. En Supabase → **Project Settings → Authentication → SMTP Settings** → *Enable custom SMTP*:
-   - Resend: host `smtp.resend.com`, puerto `587`, usuario `resend`, contraseña = la API key.
-   - Brevo: host `smtp-relay.brevo.com`, puerto `587`, usuario y contraseña de su página SMTP.
-   - **Sender email**: el correo o dominio que verificaste (por ejemplo `hola@stabl.mx`).
-     **Sender name**: `STABL`.
-   - Guarda.
-3. Dime "listo" y subo las dos plantillas con el CLI. O pégalas tú en **Authentication → Emails →
-   Templates**:
-   - **Confirm signup**: asunto `Tu código de STABL`; cuerpo = `supabase/templates/confirmar.html`.
-   - **Reset Password**: asunto `Tu código para recuperar la contraseña`; cuerpo =
-     `supabase/templates/recuperar.html`.
+Si un link viejo llega a stabl.expo.app, la página dice "Correo confirmado", "Este link ya no sirve"
+o "Regresa a la app" según el caso. En la app sigue "Ya confirmé con el botón del correo".
 
 Para revisar: crea una cuenta con un correo tuyo. Debe llegar "Tu código de STABL es: 123456"
 sin ningún link.
