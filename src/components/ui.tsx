@@ -140,7 +140,7 @@ export function T({
   const v: Record<TextVariant, TextStyle> = {
     hero: { fontSize: fontSize.hero, fontWeight: '800', letterSpacing: -0.5 },
     title: { fontSize: fontSize.xl, fontWeight: '700' },
-    subtitle: { fontSize: fontSize.lg, fontWeight: '600' },
+    subtitle: { fontSize: fontSize.md, fontWeight: '600' },
     body: { fontSize: fontSize.md },
     caption: { fontSize: fontSize.sm, color: colors.textMuted },
     label: {

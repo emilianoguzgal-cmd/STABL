@@ -37,6 +37,9 @@ Total: 21 guías de pantalla (13 gratis, 8 Pro) y la guía de Pro.
 - El hueco tiene la misma forma que el elemento (mismo radio de esquinas) y un margen parejo de 4 puntos.
 - Alrededor hay un anillo de luz suave en el color de la app (3 trazos tenues, sin borde duro).
 - La tarjeta lleva una flecha que apunta al centro del elemento y nunca lo tapa: va abajo si cabe, si no arriba.
+- Antes de iluminar, si el elemento no se ve completo (o no queda lugar para la tarjeta), la pantalla se desplaza sola hasta él y se mide otra vez, ya quieta. Así el hueco coincide con la posición real aunque la pantalla tenga scroll.
+- Si el elemento es más alto que el espacio libre, la tarjeta va del lado con más espacio, pegada a la orilla.
+- El paso "Cambia el color de la app" (Temas) sale centrado a propósito: ese botón está en Ajustes.
 - Al pasar de un paso a otro el hueco se mueve suave (0.28 s) y la tarjeta aparece con un fundido. Con "Reducir movimiento" todo cambia directo.
 - Modo claro y oscuro con su propio tono de oscuro. Con letra grande la tarjeta crece y se vuelve a acomodar.
 - El código está en `src/features/guides/` (textos en `guides.ts`, geometría con pruebas en `spotlight.ts`).

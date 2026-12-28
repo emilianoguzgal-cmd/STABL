@@ -12,7 +12,7 @@ import { useUserId } from '@/features/auth/AuthProvider';
 import { payStatement, useCardsState } from '@/features/cards/data';
 import { useCategories } from '@/features/data/queries';
 import { useCurrentSummary } from '@/features/data/useSummary';
-import { useMoneyText } from '@/features/privacy';
+import { useMoneyText, ExactMoney } from '@/features/privacy';
 import { track } from '@/lib/analytics';
 import { formatShortDate, paymentOutcome } from '@/lib/finance';
 import type { Cents } from '@/lib/money';
@@ -21,7 +21,7 @@ import { fontSize, spacing } from '@/theme';
 type Mode = 'total' | 'minimo' | 'otro';
 
 /** Pagar un estado de cuenta: total, mínimo u otro monto (Pro). */
-export default function PagarTarjeta() {
+function PagarTarjetaContent() {
   return (
     <Screen edges={[]}>
       <ProGate feature="tarjetas">
@@ -130,5 +130,14 @@ function PayForm() {
         disabled={amount === null || amount <= 0}
       />
     </>
+  );
+}
+
+/** Aquí sí importan los centavos. */
+export default function PagarTarjeta() {
+  return (
+    <ExactMoney>
+      <PagarTarjetaContent />
+    </ExactMoney>
   );
 }

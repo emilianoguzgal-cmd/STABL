@@ -21,7 +21,7 @@ import {
   updateTx,
 } from '@/features/data/txMutations';
 import { useCurrentSummary } from '@/features/data/useSummary';
-import { useMoneyText } from '@/features/privacy';
+import { useMoneyText, ExactMoney } from '@/features/privacy';
 import { track } from '@/lib/analytics';
 import {
   displayStatus,
@@ -37,7 +37,7 @@ import {
 } from '@/lib/finance';
 import { spacing } from '@/theme';
 
-export default function PagoScreen() {
+function PagoScreenContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const tx = useTransaction(id);
   if (!tx.data) return <LoadState />;
@@ -259,5 +259,14 @@ function Detail({ tx }: { tx: TransactionRow }) {
         <View />
       )}
     </Screen>
+  );
+}
+
+/** Aquí sí importan los centavos. */
+export default function PagoScreen() {
+  return (
+    <ExactMoney>
+      <PagoScreenContent />
+    </ExactMoney>
   );
 }

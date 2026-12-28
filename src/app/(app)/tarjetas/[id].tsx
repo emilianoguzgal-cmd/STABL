@@ -21,7 +21,7 @@ import {
 } from '@/components/ui';
 import { useCardsState } from '@/features/cards/data';
 import { useCategories, useProfile, useRecentTransactions } from '@/features/data/queries';
-import { useMoneyText } from '@/features/privacy';
+import { useMoneyText, ExactMoney } from '@/features/privacy';
 import {
   cardOwed,
   dueChip,
@@ -34,7 +34,7 @@ import {
 import { fontSize, spacing, useTheme } from '@/theme';
 
 /** Detalle de una tarjeta (Pro): qué pagar, el estado abierto y los anteriores. */
-export default function TarjetaDetalle() {
+function TarjetaDetalleContent() {
   return (
     <Screen edges={[]}>
       <ProGate feature="tarjetas">
@@ -218,5 +218,14 @@ function Detail() {
         </>
       ) : null}
     </>
+  );
+}
+
+/** Aquí sí importan los centavos. */
+export default function TarjetaDetalle() {
+  return (
+    <ExactMoney>
+      <TarjetaDetalleContent />
+    </ExactMoney>
   );
 }

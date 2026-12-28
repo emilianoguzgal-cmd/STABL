@@ -31,6 +31,7 @@ import {
   toFinanceTx,
   toGoalMovement,
   type TransactionRow,
+  periodConfigOf,
 } from '@/features/data/mappers';
 import {
   useCategories,
@@ -52,6 +53,7 @@ import { useHasFeature } from '@/lib/plan';
 import {
   budgetTone,
   cardDebtSummary,
+  periodNoun,
   periodWords,
   reserveNotice,
   buildUpcoming,
@@ -125,7 +127,8 @@ export default function Inicio() {
   const { summary, period, profile, today } = cs;
   const total = periodLength({ start: period.start_date, end: period.end_date });
   const elapsed = Math.min(total, diffDays(period.start_date, today) + 1);
-  const noun = profile.period_type === 'quincenal' ? 'Quincena' : 'Mes';
+  const nounWord = periodNoun(periodConfigOf(profile));
+  const noun = nounWord.charAt(0).toUpperCase() + nounWord.slice(1);
 
   // Mensaje amable si no ha registrado nada a mano en 5 días
   const manual = (recent.data ?? []).filter((t) => !t.dedupe_key);
@@ -285,26 +288,31 @@ export default function Inicio() {
         />
       }
       header={
-        <Row gap={spacing.md} style={{ paddingVertical: spacing.sm }}>
-          <Logo size={44} withBackground={false} color={colors.logo} />
-          <View style={{ flex: 1 }}>
-            <T variant="subtitle" color={colors.headerText} numberOfLines={2}>
+        <Row gap={spacing.sm} style={{ paddingVertical: spacing.sm, alignItems: 'center' }}>
+          <Logo size={32} withBackground={false} color={colors.logo} />
+          <View style={{ flex: 1, marginLeft: spacing.xs }}>
+            <T variant="subtitle" color={colors.headerText} numberOfLines={1}>
               Hola{profile.display_name ? `, ${profile.display_name}` : ''}
             </T>
-            <T variant="caption" color={colors.headerText}>
-              {noun} {formatRange(period.start_date, period.end_date)}
+            <T
+              variant="caption"
+              color={colors.headerText}
+              numberOfLines={1}
+              style={{ opacity: 0.8 }}
+            >
+              {noun} · {formatRange(period.start_date, period.end_date)}
             </T>
           </View>
           <IconButton
             icon="calculator-outline"
-            size={26}
+            size={24}
             label="¿Me alcanza?"
             color={colors.headerText}
             onPress={() => router.push('/me-alcanza')}
           />
           <IconButton
             icon="person-circle-outline"
-            size={30}
+            size={24}
             label="Ajustes y perfil"
             color={colors.headerText}
             onPress={() => router.push('/ajustes')}
@@ -422,7 +430,11 @@ export default function Inicio() {
               {row.kind === 'card' ? (
                 <PaymentRow
                   title={row.due.cardName}
-                  subtitle={`Tarjeta · ${formatShortDate(row.due.dueDate)}`}
+                  subtitle={
+                    row.due.dueDate > period.end_date
+                      ? `Tarjeta · ${nounWord === 'mes' ? 'el próximo mes' : `la próxima ${nounWord}`}`
+                      : 'Tarjeta'
+                  }
                   amount={row.due.amount}
                   date={row.due.dueDate}
                   today={today}

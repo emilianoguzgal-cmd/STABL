@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, Text, View } from 'react-native';
 
 import type { Category } from '@/features/data/mappers';
-import { radius, spacing, useTheme } from '@/theme';
+import { fontSize, radius, spacing, useTheme } from '@/theme';
 
 import { CategoryIcon } from './ui';
 
@@ -117,7 +117,7 @@ function CellLabel({ name }: { name: string }) {
       numberOfLines={oneWord ? 1 : 2}
       adjustsFontSizeToFit
       minimumFontScale={0.7}
-      style={{ color: colors.text, fontSize: 12, letterSpacing: -0.2, textAlign: 'center' }}
+      style={{ color: colors.text, fontSize: fontSize.xs, letterSpacing: -0.2, textAlign: 'center' }}
     >
       {name}
     </Text>

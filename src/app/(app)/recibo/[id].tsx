@@ -10,7 +10,7 @@ import { txLabel } from '@/features/data/labels';
 import type { TransactionRow } from '@/features/data/mappers';
 import { useCategories, useTemplates, useTransaction } from '@/features/data/queries';
 import { payBill } from '@/features/data/txMutations';
-import { useMoneyText } from '@/features/privacy';
+import { useMoneyText, ExactMoney } from '@/features/privacy';
 import { track } from '@/lib/analytics';
 import { formatShortDate } from '@/lib/finance';
 
@@ -18,7 +18,7 @@ import { formatShortDate } from '@/lib/finance';
  * Pagar un recibo variable: pide el monto real con el estimado ya escrito,
  * para confirmarlo con un toque o corregirlo si llegó distinto.
  */
-export default function PagarRecibo() {
+function PagarReciboContent() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const tx = useTransaction(id);
   if (!tx.data) return <LoadState />;
@@ -89,5 +89,14 @@ function Confirm({ tx }: { tx: TransactionRow }) {
         <Button title="Usar el estimado" variant="ghost" onPress={() => setAmount(tx.amount)} />
       ) : null}
     </Screen>
+  );
+}
+
+/** Aquí sí importan los centavos. */
+export default function PagarRecibo() {
+  return (
+    <ExactMoney>
+      <PagarReciboContent />
+    </ExactMoney>
   );
 }

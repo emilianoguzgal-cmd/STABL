@@ -15,12 +15,12 @@ import {
 } from '@/components/ui';
 import { useCardsState } from '@/features/cards/data';
 import { useCategories, useProfile, useRecentTransactions } from '@/features/data/queries';
-import { useMoneyText } from '@/features/privacy';
+import { useMoneyText, ExactMoney } from '@/features/privacy';
 import { activeMsi, formatShortDate, todayIn } from '@/lib/finance';
 import { fontSize, spacing } from '@/theme';
 
 /** MSI activos (Pro): cuánto pagas al mes en total, por tarjeta y cuántos meses faltan. */
-export default function MsiActivos() {
+function MsiActivosContent() {
   return (
     <Screen edges={[]}>
       <ProGate feature="tarjetas">
@@ -99,5 +99,14 @@ function MsiList() {
         );
       })}
     </>
+  );
+}
+
+/** Aquí sí importan los centavos. */
+export default function MsiActivos() {
+  return (
+    <ExactMoney>
+      <MsiActivosContent />
+    </ExactMoney>
   );
 }

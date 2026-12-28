@@ -8,6 +8,7 @@ import {
   parseISODate,
   todayIn,
   toISODate,
+  formatRange,
 } from '../dates';
 
 describe('fechas', () => {
@@ -55,5 +56,12 @@ describe('fechas', () => {
     // 2026-11-29 03:00 UTC = 2026-11-28 21:00 en Monterrey (UTC−6)
     expect(todayIn('America/Monterrey', new Date('2026-11-29T03:00:00Z'))).toBe('2026-11-28');
     expect(todayIn('America/Monterrey', new Date('2026-11-29T07:00:00Z'))).toBe('2026-11-29');
+  });
+});
+
+describe('rango corto del periodo', () => {
+  it('mismo mes en una sola parte; si cambia de mes, los dos', () => {
+    expect(formatRange('2026-12-16', '2026-12-31')).toBe('16 – 31 dic');
+    expect(formatRange('2026-12-26', '2027-01-09')).toBe('26 dic – 9 ene');
   });
 });

@@ -127,6 +127,10 @@ export function formatWeekdayDay(iso: ISODate): string {
 }
 
 /** "16 nov – 30 nov" */
+/** "16 – 31 dic" (mismo mes) o "26 dic – 9 ene". */
 export function formatRange(start: ISODate, end: ISODate): string {
+  const a = parseISODate(start);
+  const b = parseISODate(end);
+  if (a.year === b.year && a.month === b.month) return `${a.day} – ${formatShortDate(end)}`;
   return `${formatShortDate(start)} – ${formatShortDate(end)}`;
 }

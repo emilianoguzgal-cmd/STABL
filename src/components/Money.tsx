@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { formatMoney, spokenMoney, type Cents } from '@/lib/money';
-import { usePrivacy } from '@/features/privacy';
+import { useExactMoney, usePrivacy } from '@/features/privacy';
 import { fontSize as fs, useTheme } from '@/theme';
 
 /**
@@ -18,6 +18,7 @@ export function Money({
   showIcon,
   fit,
   approx,
+  exact,
   style,
 }: {
   cents: Cents;
@@ -30,16 +31,19 @@ export function Money({
   fit?: boolean;
   /** Monto estimado (recibos variables): se muestra con ≈ y se lee "estimado" */
   approx?: boolean;
+  /** Con centavos aunque la pantalla muestre pesos enteros */
+  exact?: boolean;
   style?: StyleProp<TextStyle>;
 }) {
   const { colors } = useTheme();
   const { hidden } = usePrivacy();
+  const exactScreen = useExactMoney();
   let color = colors.text;
   if (tone === 'muted') color = colors.textMuted;
   if (tone === 'inverse') color = '#FFFFFF';
   if (tone === 'auto' && !hidden)
     color = cents < 0 ? colors.danger : cents > 0 ? colors.positive : colors.text;
-  const value = hidden ? '$ •••' : formatMoney(cents, { signed });
+  const value = hidden ? '$ •••' : formatMoney(cents, { signed, whole: !(exact ?? exactScreen) });
   const text = approx && !hidden ? `≈ ${value}` : value;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}>

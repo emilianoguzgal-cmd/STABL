@@ -36,7 +36,7 @@ import {
   weeklyReview,
   weekRange,
 } from '@/lib/finance';
-import { spacing, useTheme } from '@/theme';
+import { fontSize, spacing, useTheme } from '@/theme';
 
 /** Revisión semanal: 1 minuto con la semana. */
 export default function RevisionSemanal() {
@@ -107,7 +107,9 @@ export default function RevisionSemanal() {
         </Card>
         <Card style={{ flex: 1, gap: 4 }}>
           <T variant="label">Pagos hechos</T>
-          <T style={{ fontSize: 24, fontWeight: '800' }}>{review.paymentsMade}</T>
+          <T style={{ fontSize: fontSize.xxl, fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+            {review.paymentsMade}
+          </T>
         </Card>
       </Row>
 

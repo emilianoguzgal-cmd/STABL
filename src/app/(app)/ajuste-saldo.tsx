@@ -8,7 +8,7 @@ import { MoneyInput } from '@/components/MoneyInput';
 import { Banner, Button, Card, Field, Row, Screen, Segmented, T } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
 import { addAdjustment } from '@/features/data/txMutations';
-import { useMoneyText } from '@/features/privacy';
+import { useMoneyText, ExactMoney } from '@/features/privacy';
 import { useCurrentSummary } from '@/features/data/useSummary';
 import { adjustmentAmount } from '@/lib/finance';
 import type { Cents } from '@/lib/money';
@@ -18,7 +18,7 @@ import { spacing } from '@/theme';
  * Ajuste de saldo: el usuario corrige su "Tengo". Se guarda como transacción tipo
  * "ajuste" (+ o −) con nota, y se ve en el Historial. Nunca se sobrescribe un número.
  */
-export default function AjusteSaldo() {
+function AjusteSaldoContent() {
   const router = useRouter();
   const qc = useQueryClient();
   const userId = useUserId();
@@ -113,5 +113,14 @@ export default function AjusteSaldo() {
       {error ? <Banner tone="warning" icon="alert-circle" title={error} /> : null}
       <Button title="Guardar" onPress={save} loading={busy} />
     </Screen>
+  );
+}
+
+/** Aquí sí importan los centavos. */
+export default function AjusteSaldo() {
+  return (
+    <ExactMoney>
+      <AjusteSaldoContent />
+    </ExactMoney>
   );
 }

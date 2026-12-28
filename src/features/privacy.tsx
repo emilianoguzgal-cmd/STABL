@@ -45,7 +45,21 @@ export function useMoneySpoken(): (cents: Cents) => string {
   return (cents) => (hidden ? 'monto oculto' : spokenMoney(cents));
 }
 
+/**
+ * Los montos se muestran en pesos enteros ($1,235). Donde importa el monto exacto (detalle de
+ * un movimiento, estado de cuenta, pagar tarjeta) la pantalla va dentro de <ExactMoney>.
+ * Los cálculos siempre son en centavos; esto solo cambia cómo se ve.
+ */
+const ExactContext = createContext(false);
+
+export function ExactMoney({ children }: { children: ReactNode }) {
+  return <ExactContext.Provider value>{children}</ExactContext.Provider>;
+}
+
+export const useExactMoney = () => useContext(ExactContext);
+
 export function useMoneyText(): (cents: Cents) => string {
   const { hidden } = usePrivacy();
-  return (cents) => (hidden ? '$ •••' : formatMoney(cents));
+  const exact = useExactMoney();
+  return (cents) => (hidden ? '$ •••' : formatMoney(cents, { whole: !exact }));
 }
