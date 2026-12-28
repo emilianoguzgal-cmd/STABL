@@ -1,5 +1,19 @@
 # Login con Google: lo que tienes que hacer tú
 
+## Estado (28/12/2026): configurado
+
+Revisado desde aquí, sin pedir ni leer el Client Secret:
+
+- Supabase: Google activado, Client ID puesto. Redirect URLs: `exp://**` (Expo Go), `stabl://**` (build propia)
+  y `https://stabl.expo.app/**`. Site URL: `https://stabl.expo.app`.
+- Google acepta el Client ID y la callback `https://zusksspovkqvomuyfsfu.supabase.co/auth/v1/callback`
+  (abre su pantalla de entrar, sin `redirect_uri_mismatch`). Permisos: `email profile`.
+- Web: el botón aparece en entrar y en crear cuenta, y abre Google sin errores. El último paso
+  (elegir la cuenta) solo se puede probar con tu cuenta de Google, en el iPhone.
+- En la web local la vuelta pide `http://localhost:8081`, que **no** está en Redirect URLs a propósito
+  (no se agregan direcciones locales a la nube). STABL se usa en el iPhone; si algún día hay versión web,
+  se agrega su dominio.
+
 El código ya está listo. El botón **"Continuar con Google"** aparece solo cuando Google está activado en
 Supabase (la app lo consulta sola), así que mientras no termines estos pasos nadie verá un botón roto.
 
@@ -47,7 +61,8 @@ Nunca pegues llaves en el chat ni en el código: el Client ID y el Client Secret
 | No aparece el botón | Google no está activado en Supabase (paso 2.2) o no hay internet. |
 | Google dice `redirect_uri_mismatch` | La URI del paso 1.4 debe ser exactamente `https://zusksspovkqvomuyfsfu.supabase.co/auth/v1/callback`. |
 | Google dice "Acceso bloqueado / app no verificada" | Agrega el correo como usuario de prueba (paso 1.3) o publica la app. |
-| Regresas a la app pero sin sesión, o Supabase abre `localhost:3000` | Falta `exp://**` en Redirect URLs (paso 2.4). |
+| Regresas a la app pero sin sesión, o se abre stabl.expo.app ("Correo confirmado") | Falta `exp://**` en Redirect URLs (paso 2.4). |
+| Google dice "continuar a zusksspovkqvomuyfsfu.supabase.co" | Normal. Para que diga "STABL" hay que verificar la marca en Google (*Branding*), opcional. |
 
 ## Notas
 

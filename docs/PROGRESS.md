@@ -110,3 +110,8 @@ Paso a paso en `docs/SEGURIDAD.md` → "Lo que tienes que hacer tú":
 ### Lo que tienes que hacer tú (Correos)
 
 Probar en el iPhone: crea una cuenta con un correo tuyo y revisa que llegue "Tu código de STABL es: …" sin links (busca también en spam la primera vez). Después prueba "¿Olvidaste tu contraseña?".
+
+## Login con Google (28/12/2026)
+
+- Configurado por ti en Google Cloud y Supabase. Revisado: proveedor activo, Redirect URLs (`exp://**`, `stabl://**`), Google acepta el cliente y la callback, el botón abre Google en la web sin errores.
+- Falta solo la prueba final en el iPhone con tu cuenta (docs/GOOGLE_LOGIN.md → "Probar en Expo Go"). Mientras la app de Google esté en "Prueba", solo entran los usuarios de prueba.
