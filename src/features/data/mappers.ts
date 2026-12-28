@@ -19,9 +19,48 @@ export type GoalRow = Tables<'goals'>;
 export type GoalMovementRow = Tables<'goal_movements'>;
 
 export function periodConfigOf(p: Profile): PeriodConfig {
-  return p.period_type === 'mensual'
-    ? { type: 'mensual', startDay: p.period_start_day1 }
-    : { type: 'quincenal', startDay1: p.period_start_day1, startDay2: p.period_start_day2 };
+  switch (p.period_type) {
+    case 'mensual':
+      return { type: 'mensual', startDay: p.period_start_day1 };
+    case 'semanal':
+    case 'catorcenal':
+      // La base exige la fecha de pago; si faltara, se cuenta desde que se creó el perfil
+      return { type: p.period_type, anchor: p.period_anchor ?? p.created_at.slice(0, 10) };
+    default:
+      return { type: 'quincenal', startDay1: p.period_start_day1, startDay2: p.period_start_day2 };
+  }
+}
+
+/** Columnas del perfil para guardar una configuración de periodo. */
+export function periodColumnsOf(config: PeriodConfig): {
+  period_type: PeriodConfig['type'];
+  period_start_day1: number;
+  period_start_day2: number;
+  period_anchor: string | null;
+} {
+  switch (config.type) {
+    case 'mensual':
+      return {
+        period_type: 'mensual',
+        period_start_day1: config.startDay,
+        period_start_day2: 16,
+        period_anchor: null,
+      };
+    case 'quincenal':
+      return {
+        period_type: 'quincenal',
+        period_start_day1: config.startDay1,
+        period_start_day2: config.startDay2,
+        period_anchor: null,
+      };
+    default:
+      return {
+        period_type: config.type,
+        period_start_day1: 1,
+        period_start_day2: 16,
+        period_anchor: config.anchor,
+      };
+  }
 }
 
 export const rangeOf = (p: PeriodRow): PeriodRange => ({ start: p.start_date, end: p.end_date });

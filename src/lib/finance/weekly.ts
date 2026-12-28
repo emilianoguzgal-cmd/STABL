@@ -24,6 +24,8 @@ export interface WeeklyReview {
   paymentsMade: number;
   nextWeek: UpcomingLite[];
   nextWeekTotal: Cents;
+  /** Pagos de tarjeta que vencen después de la próxima semana (ya se deben) */
+  cardsLater: UpcomingLite[];
   goals: { name: string; percent: number }[];
 }
 
@@ -32,6 +34,8 @@ export function weeklyReview(input: {
   transactions: readonly FinanceTransaction[];
   upcoming: readonly UpcomingLite[];
   goals: readonly { name: string; balance: Cents; target: Cents }[];
+  /** Lo que debes en tarjetas, con su fecha límite */
+  cards?: readonly UpcomingLite[];
 }): WeeklyReview {
   const range = weekRange(input.today);
   const inWeek = input.transactions.filter(
@@ -40,8 +44,12 @@ export function weeklyReview(input: {
   );
   const nextStart = addDays(range.end, 1);
   const nextEnd = addDays(range.end, 7);
-  const nextWeek = input.upcoming
+  const cards = input.cards ?? [];
+  const nextWeek = [...input.upcoming, ...cards]
     .filter((u) => u.date >= nextStart && u.date <= nextEnd)
+    .sort((a, b) => (a.date < b.date ? -1 : 1));
+  const cardsLater = cards
+    .filter((u) => u.date > nextEnd)
     .sort((a, b) => (a.date < b.date ? -1 : 1));
   return {
     range,
@@ -49,6 +57,7 @@ export function weeklyReview(input: {
     paymentsMade: inWeek.filter((t) => !!t.templateId).length,
     nextWeek,
     nextWeekTotal: sumCents(nextWeek.map((u) => u.amount)),
+    cardsLater,
     goals: input.goals.map((g) => ({ name: g.name, percent: goalProgress(g.balance, g.target) })),
   };
 }

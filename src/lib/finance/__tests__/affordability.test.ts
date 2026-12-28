@@ -90,6 +90,9 @@ describe('¿Me alcanza?', () => {
       dueDate: '2027-01-30',
       statementAfter: pesos(4000),
       dueThisPeriod: false,
+      limitUnknown: true,
+      available: null,
+      payShortfall: 0,
     });
   });
 

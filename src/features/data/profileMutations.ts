@@ -3,7 +3,7 @@ import { assertCents, type Cents } from '@/lib/money';
 import { supabase } from '@/lib/supabase/client';
 import { must, ok } from '@/lib/supabase/result';
 
-import { periodConfigOf, type Profile } from './mappers';
+import { periodColumnsOf, periodConfigOf, type Profile } from './mappers';
 import { syncPeriods } from './sync';
 
 /**
@@ -27,10 +27,7 @@ export async function updateIncomeAndPeriod(args: {
       .update({
         income_type: args.incomeType,
         income_amount: assertCents(args.incomeAmount),
-        period_type: args.period.type,
-        period_start_day1:
-          args.period.type === 'mensual' ? args.period.startDay : args.period.startDay1,
-        period_start_day2: args.period.type === 'quincenal' ? args.period.startDay2 : 16,
+        ...periodColumnsOf(args.period),
       })
       .eq('user_id', profile.user_id)
       .select('*')

@@ -253,14 +253,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "created_at": string,"currency": string,"display_name": string | null,"income_amount": number,"income_type": Database["public"]['Enums']["income_type"],"onboarding_completed": boolean,"period_start_day1": number,"period_start_day2": number,"period_type": Database["public"]['Enums']["period_type"],"timezone": string,"updated_at": string,"user_id": string
+                    "created_at": string,"currency": string,"display_name": string | null,"income_amount": number,"income_type": Database["public"]['Enums']["income_type"],"onboarding_completed": boolean,"period_anchor": string | null,"period_start_day1": number,"period_start_day2": number,"period_type": Database["public"]['Enums']["period_type"],"timezone": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"currency"?: string,"display_name"?: string | null,"income_amount"?: number,"income_type"?: Database["public"]['Enums']["income_type"],"onboarding_completed"?: boolean,"period_start_day1"?: number,"period_start_day2"?: number,"period_type"?: Database["public"]['Enums']["period_type"],"timezone"?: string,"updated_at"?: string,"user_id": string
+                    "created_at"?: string,"currency"?: string,"display_name"?: string | null,"income_amount"?: number,"income_type"?: Database["public"]['Enums']["income_type"],"onboarding_completed"?: boolean,"period_anchor"?: string | null,"period_start_day1"?: number,"period_start_day2"?: number,"period_type"?: Database["public"]['Enums']["period_type"],"timezone"?: string,"updated_at"?: string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"currency"?: string,"display_name"?: string | null,"income_amount"?: number,"income_type"?: Database["public"]['Enums']["income_type"],"onboarding_completed"?: boolean,"period_start_day1"?: number,"period_start_day2"?: number,"period_type"?: Database["public"]['Enums']["period_type"],"timezone"?: string,"updated_at"?: string,"user_id"?: string
+                    "created_at"?: string,"currency"?: string,"display_name"?: string | null,"income_amount"?: number,"income_type"?: Database["public"]['Enums']["income_type"],"onboarding_completed"?: boolean,"period_anchor"?: string | null,"period_start_day1"?: number,"period_start_day2"?: number,"period_type"?: Database["public"]['Enums']["period_type"],"timezone"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     
@@ -454,7 +454,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "frequency": "semanal"|"quincenal"|"mensual"|"bimestral"|"trimestral"|"semestral"|"anual"|"cada_n_meses","income_tag": "fijo"|"variable"|"bono"|"aguinaldo"|"ptu"|"venta"|"freelance"|"otro","income_type": "fijo"|"variable","period_status": "abierto"|"cerrado","period_type": "mensual"|"quincenal","template_kind": "fijo"|"recibo"|"variable","transaction_status": "pendiente"|"pagado"|"descartado","transaction_type": "ingreso"|"gasto"|"ajuste"
+            "frequency": "semanal"|"quincenal"|"mensual"|"bimestral"|"trimestral"|"semestral"|"anual"|"cada_n_meses","income_tag": "fijo"|"variable"|"bono"|"aguinaldo"|"ptu"|"venta"|"freelance"|"otro","income_type": "fijo"|"variable","period_status": "abierto"|"cerrado","period_type": "mensual"|"quincenal"|"semanal"|"catorcenal","template_kind": "fijo"|"recibo"|"variable","transaction_status": "pendiente"|"pagado"|"descartado","transaction_type": "ingreso"|"gasto"|"ajuste"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -574,7 +574,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "frequency": ["semanal", "quincenal", "mensual", "bimestral", "trimestral", "semestral", "anual", "cada_n_meses"],"income_tag": ["fijo", "variable", "bono", "aguinaldo", "ptu", "venta", "freelance", "otro"],"income_type": ["fijo", "variable"],"period_status": ["abierto", "cerrado"],"period_type": ["mensual", "quincenal"],"template_kind": ["fijo", "recibo", "variable"],"transaction_status": ["pendiente", "pagado", "descartado"],"transaction_type": ["ingreso", "gasto", "ajuste"]
+            "frequency": ["semanal", "quincenal", "mensual", "bimestral", "trimestral", "semestral", "anual", "cada_n_meses"],"income_tag": ["fijo", "variable", "bono", "aguinaldo", "ptu", "venta", "freelance", "otro"],"income_type": ["fijo", "variable"],"period_status": ["abierto", "cerrado"],"period_type": ["mensual", "quincenal", "semanal", "catorcenal"],"template_kind": ["fijo", "recibo", "variable"],"transaction_status": ["pendiente", "pagado", "descartado"],"transaction_type": ["ingreso", "gasto", "ajuste"]
           }
         }
 } as const

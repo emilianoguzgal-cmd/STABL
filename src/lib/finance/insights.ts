@@ -1,3 +1,4 @@
+import { periodWords, type PeriodNoun } from './period';
 import { formatMoney, sumCents, type Cents } from '../money';
 import { addDays } from './dates';
 import { isOverdue } from './status';
@@ -102,7 +103,7 @@ export interface GoalInsightInput {
 }
 
 export interface InsightsInput {
-  periodNoun: 'quincena' | 'mes';
+  periodNoun: PeriodNoun;
   period: PeriodRange;
   today: ISODate;
   categories: readonly CategoryLite[];
@@ -122,7 +123,7 @@ function plural(n: number, one: string, many: string) {
 /** "Lo que vimos": máximo 3 insights por reglas (sin IA), en orden de prioridad. */
 export function buildInsights(input: InsightsInput): Insight[] {
   const out: Insight[] = [];
-  const nounPlural = input.periodNoun === 'quincena' ? 'quincenas' : 'meses';
+  const nounPlural = periodWords(input.periodNoun).plural;
 
   // 1. Categoría que más subió (> 20%)
   if (input.previous) {

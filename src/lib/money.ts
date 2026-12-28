@@ -42,18 +42,21 @@ export interface FormatOptions {
   signed?: boolean;
   /** Fuerza mostrar centavos aunque sean .00 */
   forceCents?: boolean;
+  /** Pesos enteros: redondea al peso y nunca muestra centavos ($1,234.50 → $1,235) */
+  whole?: boolean;
 }
 
 /** Formato MXN: $1,234 o $1,234.50 (centavos solo si no son cero). */
 export function formatMoney(cents: Cents, opts: FormatOptions = {}): string {
   assertCents(cents);
   const negative = cents < 0;
-  const abs = Math.abs(cents);
+  const exact = Math.abs(cents);
+  const abs = opts.whole ? Math.round(exact / 100) * 100 : exact;
   const whole = Math.floor(abs / 100);
   const frac = abs % 100;
   let body = `$${groupThousands(String(whole))}`;
   if (frac !== 0 || opts.forceCents) body += `.${String(frac).padStart(2, '0')}`;
-  if (negative) return `−${body}`;
+  if (negative && abs > 0) return `−${body}`;
   if (opts.signed && cents > 0) return `+${body}`;
   return body;
 }

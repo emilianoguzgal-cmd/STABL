@@ -3,7 +3,7 @@ import type { Cents } from '@/lib/money';
 import { supabase } from '@/lib/supabase/client';
 import { must, ok } from '@/lib/supabase/result';
 
-import type { Profile } from '../data/mappers';
+import { periodColumnsOf, type Profile } from '../data/mappers';
 import { syncPeriods } from '../data/sync';
 import type { PresetExpense } from './presets';
 
@@ -33,10 +33,7 @@ export async function saveOnboarding(userId: string, data: OnboardingData): Prom
       .update({
         income_type: data.incomeType,
         income_amount: data.incomeAmount,
-        period_type: data.period.type,
-        period_start_day1:
-          data.period.type === 'mensual' ? data.period.startDay : data.period.startDay1,
-        period_start_day2: data.period.type === 'quincenal' ? data.period.startDay2 : 16,
+        ...periodColumnsOf(data.period),
       })
       .eq('user_id', userId)
       .select('*')

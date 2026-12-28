@@ -31,6 +31,11 @@ describe('money', () => {
     expect(formatMoney(123400)).toBe('$1,234');
     expect(formatMoney(123450)).toBe('$1,234.50');
     expect(formatMoney(0)).toBe('$0');
+    // Pesos enteros (pantallas de resumen): redondea al peso
+    expect(formatMoney(123450, { whole: true })).toBe('$1,235');
+    expect(formatMoney(123449, { whole: true })).toBe('$1,234');
+    expect(formatMoney(-40, { whole: true })).toBe('$0');
+    expect(formatMoney(-123450, { whole: true })).toBe('−$1,235');
     expect(formatMoney(-50000)).toBe('−$500');
     expect(formatMoney(100000000)).toBe('$1,000,000');
     expect(formatMoney(5000, { signed: true })).toBe('+$50');

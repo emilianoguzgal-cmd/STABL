@@ -1,8 +1,17 @@
 import { addDays, clampedDate, diffDays, parseISODate } from './dates';
 import type { ISODate, PeriodConfig, PeriodRange } from './types';
 
+type MonthlyConfig = Extract<PeriodConfig, { type: 'mensual' | 'quincenal' }>;
+
+/** Semanal o catorcenal: días que dura cada periodo. null si va por días del mes. */
+export function fixedLength(config: PeriodConfig): number | null {
+  if (config.type === 'semanal') return 7;
+  if (config.type === 'catorcenal') return 14;
+  return null;
+}
+
 /** Días de inicio ordenados para la configuración. */
-function startDays(config: PeriodConfig): number[] {
+function startDays(config: MonthlyConfig): number[] {
   if (config.type === 'mensual') return [config.startDay];
   const a = Math.min(config.startDay1, config.startDay2);
   const b = Math.max(config.startDay1, config.startDay2);
@@ -10,13 +19,13 @@ function startDays(config: PeriodConfig): number[] {
 }
 
 /** Inicios de periodo que caen en un mes dado (ya ajustados al último día). */
-function startsInMonth(config: PeriodConfig, year: number, month: number): ISODate[] {
+function startsInMonth(config: MonthlyConfig, year: number, month: number): ISODate[] {
   const set = new Set(startDays(config).map((d) => clampedDate(year, month, d)));
   return [...set].sort();
 }
 
 /** Último inicio de periodo ≤ fecha */
-function startOnOrBefore(config: PeriodConfig, date: ISODate): ISODate {
+function startOnOrBefore(config: MonthlyConfig, date: ISODate): ISODate {
   const { year, month } = parseISODate(date);
   for (let back = 0; back <= 2; back++) {
     const starts = startsInMonth(config, year, month - back).filter((s) => s <= date);
@@ -27,7 +36,7 @@ function startOnOrBefore(config: PeriodConfig, date: ISODate): ISODate {
 }
 
 /** Primer inicio de periodo > fecha */
-function startAfter(config: PeriodConfig, date: ISODate): ISODate {
+function startAfter(config: MonthlyConfig, date: ISODate): ISODate {
   const { year, month } = parseISODate(date);
   for (let fwd = 0; fwd <= 2; fwd++) {
     const first = startsInMonth(config, year, month + fwd).find((s) => s > date);
@@ -37,8 +46,16 @@ function startAfter(config: PeriodConfig, date: ISODate): ISODate {
 }
 
 export function getPeriodForDate(config: PeriodConfig, date: ISODate): PeriodRange {
-  const start = startOnOrBefore(config, date);
-  const end = addDays(startAfter(config, start), -1);
+  const len = fixedLength(config);
+  if (len !== null && (config.type === 'semanal' || config.type === 'catorcenal')) {
+    // Cuántos periodos completos hay entre la fecha de pago y la fecha (también hacia atrás)
+    const k = Math.floor(diffDays(config.anchor, date) / len);
+    const start = addDays(config.anchor, k * len);
+    return { start, end: addDays(start, len - 1) };
+  }
+  const monthly = config as MonthlyConfig;
+  const start = startOnOrBefore(monthly, date);
+  const end = addDays(startAfter(monthly, start), -1);
   return { start, end };
 }
 
@@ -100,6 +117,47 @@ export function periodsToCreate(
   return out.slice(-max);
 }
 
-export function periodNoun(config: PeriodConfig): 'quincena' | 'mes' {
-  return config.type === 'quincenal' ? 'quincena' : 'mes';
+export type PeriodNoun = 'semana' | 'catorcena' | 'quincena' | 'mes';
+
+export function periodNoun(config: PeriodConfig): PeriodNoun {
+  switch (config.type) {
+    case 'semanal':
+      return 'semana';
+    case 'catorcenal':
+      return 'catorcena';
+    case 'quincenal':
+      return 'quincena';
+    default:
+      return 'mes';
+  }
+}
+
+export interface PeriodWords {
+  noun: PeriodNoun;
+  plural: string;
+  /** "Esta quincena" / "Este mes" */
+  this: string;
+  /** "La próxima quincena" / "El próximo mes" */
+  next: string;
+  /** "la quincena" / "el mes" */
+  the: string;
+}
+
+/** Palabras para hablar del periodo según la frecuencia del ingreso (género incluido). */
+export function periodWords(noun: PeriodNoun): PeriodWords {
+  if (noun === 'mes') {
+    return { noun, plural: 'meses', this: 'Este mes', next: 'El próximo mes', the: 'el mes' };
+  }
+  return {
+    noun,
+    plural: `${noun}s`,
+    this: `Esta ${noun}`,
+    next: `La próxima ${noun}`,
+    the: `la ${noun}`,
+  };
+}
+
+/** Días que dura un periodo típico (para estimar cuántos caben en un mes). */
+export function typicalLength(config: PeriodConfig): number {
+  return fixedLength(config) ?? (config.type === 'quincenal' ? 15 : 30);
 }

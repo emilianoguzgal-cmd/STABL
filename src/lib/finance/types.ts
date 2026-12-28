@@ -3,11 +3,17 @@ import type { Cents } from '../money';
 /** Fecha sin hora en formato ISO 'YYYY-MM-DD' (siempre en zona America/Monterrey). */
 export type ISODate = string;
 
-export type PeriodType = 'mensual' | 'quincenal';
+export type PeriodType = 'mensual' | 'quincenal' | 'semanal' | 'catorcenal';
 
+/**
+ * Semanal y catorcenal (cada 14 días) se cuentan desde una fecha de pago (`anchor`):
+ * cada periodo empieza el día de pago y dura 7 o 14 días.
+ */
 export type PeriodConfig =
   | { type: 'mensual'; startDay: number }
-  | { type: 'quincenal'; startDay1: number; startDay2: number };
+  | { type: 'quincenal'; startDay1: number; startDay2: number }
+  | { type: 'semanal'; anchor: ISODate }
+  | { type: 'catorcenal'; anchor: ISODate };
 
 export interface PeriodRange {
   start: ISODate;
@@ -130,6 +136,8 @@ export interface SummaryInput {
   sharedDue?: Cents;
   /** Grupos: tu parte de cada gasto del periodo, ya cruzada con tus presupuestos */
   sharedSpend?: readonly { templateId: string | null; amount: Cents }[];
+  /** Apartado para los periodos que vienen (plan de periodos, plan.ts) */
+  reserve?: Cents;
 }
 
 export interface VariableUsage {
@@ -170,6 +178,8 @@ export interface PeriodSummary {
   committedLoans: Cents;
   /** Lo que debes en tus grupos */
   committedShared: Cents;
+  /** Apartado para la próxima quincena (o semana, catorcena, mes) */
+  committedReserve: Cents;
   /** Comprometido = fijos pendientes y vencidos + Σ max(0, presupuesto − gastado) */
   comprometido: Cents;
   /** Saldo libre = Tengo − Comprometido */

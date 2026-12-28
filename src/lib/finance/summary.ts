@@ -88,7 +88,7 @@ export function variableUsage(input: SummaryInput): VariableUsage[] {
  *                 ± grupos (lo que pagaste por el grupo −, lo que te liquidaron +, lo que liquidaste −)
  *  Comprometido = fijos pendientes y vencidos + Σ max(0, presupuesto variable − gastado)
  *                 + tarjetas + apartados anuales + préstamos que debes con fecha en el periodo
- *                 + lo que debes en tus grupos
+ *                 + lo que debes en tus grupos + lo apartado para los periodos que vienen
  *  Saldo libre  = Tengo − Comprometido
  *  Por día      = Saldo libre / días que faltan (incluye hoy); 0 si Saldo libre ≤ 0
  */
@@ -126,13 +126,15 @@ export function computePeriodSummary(input: SummaryInput): PeriodSummary {
   const committedAnnual = Math.max(0, input.annualDue ?? 0);
   const committedLoans = Math.max(0, input.loansDue ?? 0);
   const committedShared = Math.max(0, input.sharedDue ?? 0);
+  const committedReserve = Math.max(0, input.reserve ?? 0);
   const comprometido =
     committedFixed +
     committedVariable +
     committedCards +
     committedAnnual +
     committedLoans +
-    committedShared;
+    committedShared +
+    committedReserve;
 
   const saldoLibre = tengo - comprometido;
   const daysLeft = daysRemaining(input.period, input.today);
@@ -156,6 +158,7 @@ export function computePeriodSummary(input: SummaryInput): PeriodSummary {
     committedAnnual,
     committedLoans,
     committedShared,
+    committedReserve,
     comprometido,
     saldoLibre,
     daysLeft,

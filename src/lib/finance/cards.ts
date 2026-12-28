@@ -311,3 +311,64 @@ export function activeMsi(
     .filter((c) => c.plans > 0);
   return { monthlyTotal: sumCents(byCard.map((c) => c.monthly)), byCard, plans };
 }
+
+export interface CardRoom {
+  /** null si la tarjeta no tiene límite registrado */
+  limit: Cents | null;
+  /** Lo que se debe: compras sin pagar + mensualidades MSI que faltan */
+  used: Cents;
+  /** límite − usado (puede ser negativo si se pasó); null sin límite */
+  available: Cents | null;
+}
+
+/** Crédito disponible = límite − (compras sin pagar + mensualidades MSI pendientes). */
+export function cardRoom(
+  card: Pick<CreditCard, 'creditLimit'>,
+  statements: readonly Statement[],
+): CardRoom {
+  const used = cardOwed(statements);
+  const limit = card.creditLimit && card.creditLimit > 0 ? card.creditLimit : null;
+  return { limit, used, available: limit === null ? null : limit - used };
+}
+
+/**
+ * Lo que debes hoy en tarjetas, estado por estado (sin las mensualidades MSI de meses que
+ * aún no cortan): los estados sin pagar hasta el abierto. Cada compra entra desde el día en
+ * que se hace, al estado que le toca según el corte.
+ */
+export function currentCardDebts(
+  cards: readonly { card: CreditCard; statements: readonly Statement[] }[],
+  today: ISODate,
+): CardDue[] {
+  const out: CardDue[] = [];
+  for (const { card, statements } of cards) {
+    const openCut = statementCutFor(card.cutDay, today);
+    for (const s of statements) {
+      if (s.settled || s.total <= 0 || s.cutDate > openCut) continue;
+      out.push({
+        cardId: card.id,
+        cardName: card.name,
+        cutDate: s.cutDate,
+        dueDate: s.dueDate,
+        amount: s.total,
+      });
+    }
+  }
+  return out.sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+}
+
+/** Todos los estados sin pagar, también los de MSI futuros (para el plan de periodos). */
+export function allCardDues(
+  cards: readonly { card: CreditCard; statements: readonly Statement[] }[],
+): CardDue[] {
+  return cardDuesForPeriod(cards, { start: '0000-01-01', end: '9999-12-31' });
+}
+
+/** "Tarjetas: $1,700 · vence 5 feb": total y la fecha límite más próxima. */
+export function cardDebtSummary(
+  debts: readonly CardDue[],
+): { total: Cents; nextDue: ISODate } | null {
+  const first = debts[0];
+  if (!first) return null;
+  return { total: sumCents(debts.map((d) => d.amount)), nextDue: first.dueDate };
+}

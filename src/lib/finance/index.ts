@@ -23,3 +23,4 @@ export * from './search';
 export * from './budgetAlerts';
 export * from './loans';
 export * from './shared';
+export * from './plan';

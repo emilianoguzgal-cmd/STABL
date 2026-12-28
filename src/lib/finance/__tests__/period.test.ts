@@ -5,6 +5,9 @@ import {
   getPeriodForDate,
   getPreviousPeriod,
   periodsToCreate,
+  periodLength,
+  periodNoun,
+  periodWords,
 } from '../period';
 import type { PeriodConfig } from '../types';
 
@@ -169,5 +172,63 @@ describe('navegación entre periodos', () => {
     const res = periodsToCreate(cfg, '2024-01-01', '2026-11-28', 4);
     expect(res).toHaveLength(4);
     expect(res[3]).toEqual({ start: '2026-11-16', end: '2026-11-30' });
+  });
+});
+
+describe('ingreso semanal y catorcenal', () => {
+  const semanal = { type: 'semanal', anchor: '2026-12-04' } as const; // viernes
+  const catorcenal = { type: 'catorcenal', anchor: '2026-12-04' } as const;
+
+  it('semana de pago a pago (7 días), también antes de la fecha de pago', () => {
+    expect(getPeriodForDate(semanal, '2026-12-28')).toEqual({
+      start: '2026-12-25',
+      end: '2026-12-31',
+    });
+    expect(getPeriodForDate(semanal, '2026-12-25')).toEqual({
+      start: '2026-12-25',
+      end: '2026-12-31',
+    });
+    expect(getPeriodForDate(semanal, '2026-12-01')).toEqual({
+      start: '2026-11-27',
+      end: '2026-12-03',
+    });
+    expect(getNextPeriod(semanal, { start: '2026-12-25', end: '2026-12-31' })).toEqual({
+      start: '2027-01-01',
+      end: '2027-01-07',
+    });
+  });
+
+  it('catorcena de 14 días que cruza de mes y de año', () => {
+    expect(getPeriodForDate(catorcenal, '2026-12-28')).toEqual({
+      start: '2026-12-18',
+      end: '2026-12-31',
+    });
+    expect(getPeriodForDate(catorcenal, '2027-01-01')).toEqual({
+      start: '2027-01-01',
+      end: '2027-01-14',
+    });
+    expect(getPreviousPeriod(catorcenal, { start: '2026-12-18', end: '2026-12-31' })).toEqual({
+      start: '2026-12-04',
+      end: '2026-12-17',
+    });
+    expect(periodLength(getPeriodForDate(catorcenal, '2027-02-20'))).toBe(14);
+  });
+
+  it('cuenta periodos hasta una fecha y crea los que faltan', () => {
+    expect(countPeriodsUntil(semanal, '2026-12-28', '2027-01-20')).toBe(4);
+    expect(countPeriodsUntil(catorcenal, '2026-12-28', '2027-01-20')).toBe(3);
+    expect(periodsToCreate(semanal, '2026-12-11', '2026-12-28')).toEqual([
+      { start: '2026-12-18', end: '2026-12-24' },
+      { start: '2026-12-25', end: '2026-12-31' },
+    ]);
+  });
+
+  it('nombres según la frecuencia', () => {
+    expect(periodNoun(semanal)).toBe('semana');
+    expect(periodNoun(catorcenal)).toBe('catorcena');
+    expect(periodWords('semana').next).toBe('La próxima semana');
+    expect(periodWords('catorcena').this).toBe('Esta catorcena');
+    expect(periodWords('mes').next).toBe('El próximo mes');
+    expect(periodWords('quincena').plural).toBe('quincenas');
   });
 });
