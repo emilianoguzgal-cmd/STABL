@@ -115,3 +115,10 @@ Probar en el iPhone: crea una cuenta con un correo tuyo y revisa que llegue "Tu 
 
 - Configurado por ti en Google Cloud y Supabase. Revisado: proveedor activo, Redirect URLs (`exp://**`, `stabl://**`), Google acepta el cliente y la callback, el botón abre Google en la web sin errores.
 - Falta solo la prueba final en el iPhone con tu cuenta (docs/GOOGLE_LOGIN.md → "Probar en Expo Go"). Mientras la app de Google esté en "Prueba", solo entran los usuarios de prueba.
+
+## Analítica y errores conectados (28/12/2026)
+
+- PostHog conectado y en la actualización publicada; también en expo.dev (preview). Evento de prueba `prueba_conexion` enviado. Sin ubicación por IP (`disableGeoip`).
+- Revisado: los 19 `track()` solo mandan tipos, conteos y sí/no; el filtro borra propiedades con nombre de monto o dato personal; Sentry tacha montos y correos (pruebas en `errorScrub`).
+- Nuevo: `npm run revisar:llaves` y validación del formato. Una llave mal pegada apaga esa herramienta.
+- **Falta (tú)**: el DSN de Sentry. En `.env` quedó la URL de OpenTelemetry (`…/integration/otlp`). Copia el campo "DSN" de Sentry → Settings → Projects → stabl → Client Keys.

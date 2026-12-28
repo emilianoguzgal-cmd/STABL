@@ -17,6 +17,8 @@ export function initAnalytics(): void {
     client = new PostHog(env.posthogKey, {
       host: env.posthogHost,
       captureAppLifecycleEvents: false,
+      // Sin ubicación a partir de la IP
+      disableGeoip: true,
       enableSessionReplay: false,
       // Solo los eventos definidos en analytics.ts; sin propiedades automáticas de pantalla
       persistence: 'file',

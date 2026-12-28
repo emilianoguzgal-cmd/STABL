@@ -1,3 +1,5 @@
+import { isValidPosthogKey, isValidSentryDsn } from './keyFormat';
+
 /**
  * Variables públicas de Expo. Las llaves NUNCA van en el código: vienen de .env.
  * La anon/publishable key de Supabase es pública por diseño (RLS protege los datos).
@@ -16,6 +18,6 @@ export const env = {
 } as const;
 
 export const isSupabaseConfigured = env.supabaseUrl !== '' && env.supabaseAnonKey !== '';
-export const isAnalyticsEnabled = env.posthogKey !== '';
-export const isCrashReportingEnabled = env.sentryDsn !== '';
+export const isAnalyticsEnabled = isValidPosthogKey(env.posthogKey);
+export const isCrashReportingEnabled = isValidSentryDsn(env.sentryDsn);
 export const isCaptchaEnabled = env.turnstileSiteKey !== '';

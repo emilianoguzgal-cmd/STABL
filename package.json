@@ -80,6 +80,7 @@
     "db:types": "supabase gen types typescript --local > src/lib/supabase/database.types.ts",
     "test:integration": "STABL_INTEGRATION=1 jest --config jest.integration.config.js",
     "check": "npm run typecheck && npm run lint && npm test -- --silent",
+    "revisar:llaves": "node --no-warnings scripts/revisar-llaves.ts",
     "hosting:publicar": "npx eas-cli@latest deploy --export-dir hosting --prod --non-interactive",
     "publicar": "rm -rf dist && STABL_PUBLICAR=1 CI=1 npx expo export --platform ios --platform android --output-dir dist && STABL_PUBLICAR=1 npx eas-cli@latest update --skip-bundler --input-dir dist --branch preview --message \"$(git log -1 --pretty=%s)\" --environment preview --platform all --non-interactive"
   },

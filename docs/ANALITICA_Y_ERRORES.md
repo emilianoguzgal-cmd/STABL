@@ -18,6 +18,8 @@ En **dos lugares** y con el mismo valor:
    - Visibilidad: *Plain text*.
    Esto deja las llaves listas para cuando se haga una build con EAS.
 
+Para revisar que tengan la forma correcta (sin mostrarlas): `npm run revisar:llaves`. Si una llave no tiene la forma correcta, la app apaga esa herramienta en lugar de fallar.
+
 Después, publica una actualización (`npm run publicar`) y cierra y abre la app en Expo Go dos veces para que baje.
 
 Las dos llaves son públicas por diseño: solo permiten **mandar** datos, no leerlos. Aun así no van en el código.
@@ -49,7 +51,7 @@ También siguen los eventos anteriores: `onboarding_completed`, `expense_added`,
 1. Entra a sentry.io → *Get started* → plan **Developer** (gratis, 5 mil errores al mes).
 2. Crea un proyecto con la plataforma **React Native**. Nómbralo `stabl`; la alerta puede quedarse en "Alert me on every new issue".
 3. Salta el asistente (*Skip onboarding*). No hace falta correr `npx sentry wizard`: el código ya está listo.
-4. *Settings* → *Projects* → stabl → *Client Keys (DSN)* → copia el DSN (`https://...ingest...sentry.io/...`).
+4. *Settings* → *Projects* → stabl → *Client Keys (DSN)* → copia el campo **DSN**: `https://LLAVE@o….ingest.us.sentry.io/NÚMERO`. **No** copies el de *OTLP* / OpenTelemetry (termina en `/integration/otlp`): ese no sirve para la app.
 5. Pégalo en `.env` y en expo.dev, como se explica arriba.
 
 **Qué hace**:
@@ -64,3 +66,13 @@ También siguen los eventos anteriores: `onboarding_completed`, `expense_added`,
 - Sin capturas de pantalla, sin grabación y sin medición de rendimiento.
 
 **Probar que llega**: con el DSN puesto, la manera más fácil es forzar un error en una build de desarrollo. Con Expo Go, revisa en sentry.io → *Issues* después de que la app muestre "Algo salió mal".
+
+## Ajustes de privacidad en los paneles (recomendado)
+
+- **PostHog** → *Settings* → *Project* → *IP data capture*: prende **Discard client IP data**. La app ya no pide ubicación por IP (`disableGeoip`).
+- **Sentry** → *Settings* → *Projects* → stabl → *Security & Privacy*: prende **Prevent Storing of IP Addresses** y deja prendidos *Data Scrubber* y *Use Default Scrubbers*.
+
+## Estado (28/12/2026)
+
+- PostHog: llave bien, conectada (evento de prueba `prueba_conexion` aceptado). En `.env` y en expo.dev (preview).
+- Sentry: el valor en `.env` es la URL de OpenTelemetry, no el DSN. La app lo ignora (Sentry apagado) hasta que se pegue el DSN.
