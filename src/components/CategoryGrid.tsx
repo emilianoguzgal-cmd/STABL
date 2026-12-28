@@ -117,7 +117,12 @@ function CellLabel({ name }: { name: string }) {
       numberOfLines={oneWord ? 1 : 2}
       adjustsFontSizeToFit
       minimumFontScale={0.7}
-      style={{ color: colors.text, fontSize: fontSize.xs, letterSpacing: -0.2, textAlign: 'center' }}
+      style={{
+        color: colors.text,
+        fontSize: fontSize.xs,
+        letterSpacing: -0.2,
+        textAlign: 'center',
+      }}
     >
       {name}
     </Text>
