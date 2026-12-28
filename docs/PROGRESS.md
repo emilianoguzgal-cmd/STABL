@@ -121,4 +121,4 @@ Probar en el iPhone: crea una cuenta con un correo tuyo y revisa que llegue "Tu 
 - PostHog conectado y en la actualización publicada; también en expo.dev (preview). Evento de prueba `prueba_conexion` enviado. Sin ubicación por IP (`disableGeoip`).
 - Revisado: los 19 `track()` solo mandan tipos, conteos y sí/no; el filtro borra propiedades con nombre de monto o dato personal; Sentry tacha montos y correos (pruebas en `errorScrub`).
 - Nuevo: `npm run revisar:llaves` y validación del formato. Una llave mal pegada apaga esa herramienta.
-- **Falta (tú)**: el DSN de Sentry. En `.env` quedó la URL de OpenTelemetry (`…/integration/otlp`). Copia el campo "DSN" de Sentry → Settings → Projects → stabl → Client Keys.
+- Sentry conectado con el DSN correcto (error de prueba enviado), en la actualización y en expo.dev (preview).

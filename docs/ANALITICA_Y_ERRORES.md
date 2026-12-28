@@ -75,4 +75,4 @@ También siguen los eventos anteriores: `onboarding_completed`, `expense_added`,
 ## Estado (28/12/2026)
 
 - PostHog: llave bien, conectada (evento de prueba `prueba_conexion` aceptado). En `.env` y en expo.dev (preview).
-- Sentry: el valor en `.env` es la URL de OpenTelemetry, no el DSN. La app lo ignora (Sentry apagado) hasta que se pegue el DSN.
+- Sentry: DSN bien, conectado (error de prueba "Error de prueba de STABL" aceptado, etiqueta `prueba:si`). En `.env` y en expo.dev (preview).
