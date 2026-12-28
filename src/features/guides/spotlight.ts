@@ -104,3 +104,35 @@ export function innerOf(h: Hole, pad = HOLE_PAD): Hole {
     r: Math.max(0, h.r - pad),
   };
 }
+
+/**
+ * Cuánto desplazar la pantalla para que el elemento se vea completo y quede lugar para la
+ * tarjeta arriba o abajo. Devuelve el nuevo desplazamiento, o null si ya está bien.
+ * `view` es la parte visible de la lista (en coordenadas de la ventana).
+ */
+export function revealOffset({
+  target,
+  view,
+  offset,
+  screenHeight,
+  cardHeight,
+  margin = 16,
+}: {
+  target: Rect;
+  view: { y: number; height: number };
+  offset: number;
+  screenHeight: number;
+  cardHeight: number;
+  margin?: number;
+}): number | null {
+  const top = view.y + margin;
+  const bottom = view.y + view.height - margin;
+  const inside = target.y >= top && target.y + target.height <= bottom;
+  const fits =
+    target.y + target.height + CARD_GAP + cardHeight <= screenHeight - margin ||
+    target.y - CARD_GAP - cardHeight >= margin;
+  if (inside && fits) return null;
+  // El elemento queda arriba (con margen) y la tarjeta cabe abajo
+  const next = Math.max(0, offset + (target.y - top));
+  return Math.abs(next - offset) < 1 ? null : next;
+}

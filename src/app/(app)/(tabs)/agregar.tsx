@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { LoadState } from '@/components/LoadState';
@@ -112,6 +112,19 @@ export default function Agregar() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fxCapture = useFxCapture();
+
+  // El aviso de "Guardado" se va solo a los 4.5 s (más si trae alerta de presupuesto)
+  // (el de aguinaldo o PTU se queda: trae el botón para repartirlo)
+  const keepIncome = savedIncomeTag === 'aguinaldo' || savedIncomeTag === 'ptu';
+  useEffect(() => {
+    if (!saved && (savedIncome === null || keepIncome)) return;
+    const ms = saved?.alert ? 7000 : 4500;
+    const t = setTimeout(() => {
+      setSaved(null);
+      if (!keepIncome) setSavedIncome(null);
+    }, ms);
+    return () => clearTimeout(t);
+  }, [saved, savedIncome, keepIncome]);
 
   const shortcuts = useMemo(
     () =>
@@ -378,6 +391,11 @@ export default function Agregar() {
             value={amount}
             onChange={(v) => {
               setAmount(v);
+              // Al empezar otro gasto, el aviso anterior ya no hace falta
+              if (v !== null) {
+                setSaved(null);
+                setSavedIncome(null);
+              }
               setError(null);
               setWarning(null);
             }}
@@ -467,7 +485,9 @@ export default function Agregar() {
                   <CategoryGrid
                     categories={categories.data}
                     onSelect={onCategory}
-                    disabled={!hasAmount || busy}
+                    muted={!hasAmount}
+                    disabled={busy}
+                    onAdd={() => router.push('/categoria-nueva')}
                   />
                 </GuideTarget>
               </>

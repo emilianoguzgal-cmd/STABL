@@ -10,6 +10,7 @@ import {
   shouldShowGuide,
   stepLabel,
 } from '../guides';
+import { revealOffset } from '../spotlight';
 
 describe('guías de la primera vez', () => {
   it('cada pantalla tiene de 2 a 4 pasos con textos cortos', () => {
@@ -118,5 +119,32 @@ describe('guías de la primera vez', () => {
       where: 'arriba',
     });
     expect(placeCard(null, 800, 150)).toEqual({ top: 325, where: 'centro' });
+  });
+});
+
+describe('desplazar para ver el elemento de la guía', () => {
+  const base = { view: { y: 100, height: 600 }, screenHeight: 800, cardHeight: 170, margin: 16 };
+  it('si ya se ve con lugar para la tarjeta, no se mueve', () => {
+    expect(
+      revealOffset({ ...base, target: { x: 0, y: 200, width: 100, height: 80 }, offset: 0 }),
+    ).toBeNull();
+  });
+  it('si está abajo, fuera de la pantalla, baja hasta dejarlo arriba', () => {
+    expect(
+      revealOffset({ ...base, target: { x: 0, y: 900, width: 100, height: 80 }, offset: 50 }),
+    ).toBe(50 + 900 - 116);
+  });
+  it('si quedó arriba, tapado, sube (sin pasar de 0)', () => {
+    expect(
+      revealOffset({ ...base, target: { x: 0, y: 40, width: 100, height: 80 }, offset: 300 }),
+    ).toBe(300 + 40 - 116);
+    expect(
+      revealOffset({ ...base, target: { x: 0, y: -500, width: 100, height: 80 }, offset: 100 }),
+    ).toBe(0);
+  });
+  it('si se ve pero no cabe la tarjeta, se acomoda', () => {
+    expect(
+      revealOffset({ ...base, target: { x: 0, y: 180, width: 100, height: 460 }, offset: 0 }),
+    ).toBe(180 - 116);
   });
 });

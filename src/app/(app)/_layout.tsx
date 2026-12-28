@@ -60,6 +60,10 @@ export default function AppLayout() {
         />
         <Stack.Screen name="plan" options={{ ...header, title: 'Plan' }} />
         <Stack.Screen
+          name="categoria-nueva"
+          options={{ ...header, title: 'Nueva categoría', presentation: 'modal' }}
+        />
+        <Stack.Screen
           name="ajuste-saldo"
           options={{ ...header, title: 'Editar saldo', presentation: 'modal' }}
         />

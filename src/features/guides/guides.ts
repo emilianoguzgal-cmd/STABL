@@ -389,5 +389,11 @@ export function placeCard(
   if (below + cardHeight <= screenHeight - margin) return { top: below, where: 'abajo' };
   const above = target.y - gap - cardHeight;
   if (above >= margin) return { top: above, where: 'arriba' };
-  return { top: Math.max(margin, screenHeight - margin - cardHeight), where: 'centro' };
+  // No cabe completo en ningún lado (elemento muy alto): va del lado con más espacio,
+  // pegada a la orilla de la pantalla, para tapar lo menos posible
+  const spaceBelow = screenHeight - margin - (target.y + target.height);
+  const spaceAbove = target.y - margin;
+  return spaceBelow >= spaceAbove
+    ? { top: Math.max(margin, screenHeight - margin - cardHeight), where: 'abajo' }
+    : { top: margin, where: 'arriba' };
 }

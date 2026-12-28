@@ -22,6 +22,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { useScrollHost, type ScrollHost } from '@/components/scrollHost';
 import { Button, Row, T } from '@/components/ui';
 import { track } from '@/lib/analytics';
 import { useIsPro } from '@/lib/plan';
@@ -46,6 +47,7 @@ import {
   inflate,
   lerpHole,
   placeCardForHole,
+  revealOffset,
   roundRectPath,
   spotlightPath,
   type Hole,
@@ -59,7 +61,19 @@ type ViewNode = ComponentRef<typeof View>;
 interface Registered {
   node: ViewNode;
   shape: TargetShape;
+  scroll: ScrollHost | null;
 }
+
+type WindowRect = { x: number; y: number; width: number; height: number };
+
+const measure = (node: {
+  measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) => void;
+}) =>
+  new Promise<WindowRect>((resolve) =>
+    node.measureInWindow((x, y, width, height) => resolve({ x, y, width, height })),
+  );
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Anillo de luz: trazos cada vez más anchos y tenues alrededor del hueco (sin borde duro). */
 const RINGS = [
@@ -72,7 +86,12 @@ const ARROW = 16;
 const MOVE_MS = 280;
 
 interface Ctx {
-  register: (id: string, node: ViewNode | null, shape: TargetShape) => void;
+  register: (
+    id: string,
+    node: ViewNode | null,
+    shape: TargetShape,
+    scroll: ScrollHost | null,
+  ) => void;
   start: (id: GuideId) => void;
   reset: () => Promise<void>;
   /** Para otras guías (Pro): no encimar */
@@ -121,23 +140,58 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     [seen, progress, isPro],
   );
 
-  // Mide el elemento del paso actual
+  // Mide el elemento del paso actual. Si no se ve completo (o no cabe la tarjeta), primero
+  // desplaza la pantalla hasta él y después lo mide otra vez, ya quieto.
+  const cardHeightRef = useRef(cardHeight);
   useEffect(() => {
-    // En el siguiente cuadro: la pantalla ya se acomodó
-    const frame = requestAnimationFrame(() => {
-      const target = progress ? GUIDES[progress.id][progress.index]?.target : undefined;
-      const reg = target ? nodes.current.get(target) : undefined;
+    cardHeightRef.current = cardHeight;
+  }, [cardHeight]);
+  useEffect(() => {
+    let cancelled = false;
+    const target = progress ? GUIDES[progress.id][progress.index]?.target : undefined;
+    const run = async () => {
+      // Un cuadro para que la pantalla se acomode; si el elemento aún no existe, se reintenta
+      let reg: Registered | undefined;
+      for (let i = 0; i < 6 && !cancelled; i++) {
+        await wait(i === 0 ? 16 : 120);
+        reg = target ? nodes.current.get(target) : undefined;
+        if (reg || !target) break;
+      }
+      if (cancelled) return;
       if (!reg) {
         setHole(null);
         return;
       }
-      reg.node.measureInWindow((x: number, y: number, width: number, h: number) => {
-        const visible = h > 0 && width > 0 && y + h > 0 && y < screenH;
-        setHole(visible ? holeFor({ x, y, width, height: h }, reg.shape) : null);
-      });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [progress, screenH]);
+      let rect = await measure(reg.node);
+      const host = reg.scroll;
+      if (host?.ref.current && rect.height > 0) {
+        const view = await measure(host.ref.current as unknown as ViewNode);
+        const next = revealOffset({
+          target: rect,
+          view,
+          offset: host.offset.current ?? 0,
+          screenHeight: screenH,
+          cardHeight: cardHeightRef.current,
+          margin: Math.max(spacing.lg, insets.top),
+        });
+        if (next !== null && !cancelled) {
+          host.ref.current.scrollTo({ y: next, animated: !reduced });
+          host.offset.current = next;
+          await wait(reduced ? 32 : 380);
+          if (cancelled) return;
+          rect = await measure(reg.node);
+        }
+      }
+      if (cancelled) return;
+      const visible =
+        rect.height > 0 && rect.width > 0 && rect.y + rect.height > 0 && rect.y < screenH;
+      setHole(visible ? holeFor(rect, reg.shape) : null);
+    };
+    run().catch(() => setHole(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [progress, screenH, insets.top, reduced]);
 
   // El hueco viaja suave al siguiente elemento ("Reducir movimiento": salta directo)
   useEffect(() => {
@@ -191,10 +245,13 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     setSeen(new Set());
   }, []);
 
-  const register = useCallback((id: string, node: ViewNode | null, shape: TargetShape) => {
-    if (node) nodes.current.set(id, { node, shape });
-    else nodes.current.delete(id);
-  }, []);
+  const register = useCallback(
+    (id: string, node: ViewNode | null, shape: TargetShape, scroll: ScrollHost | null) => {
+      if (node) nodes.current.set(id, { node, shape, scroll });
+      else nodes.current.delete(id);
+    },
+    [],
+  );
 
   const value = useMemo(
     () => ({ register, start, reset, busy: progress !== null }),
@@ -336,10 +393,11 @@ export function GuideTarget({
   shape?: TargetShape;
 }) {
   const ctx = useContext(GuideContext);
+  const scroll = useScrollHost();
   const register = ctx?.register;
   const ref = useCallback(
-    (node: ViewNode | null) => register?.(id, node, shape),
-    [register, id, shape],
+    (node: ViewNode | null) => register?.(id, node, shape, scroll),
+    [register, id, shape, scroll],
   );
   return (
     <View ref={ref} collapsable={false} style={style}>

@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -17,6 +17,8 @@ import {
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { mix } from '@/theme/colors';
+
+import { ScrollHostContext, type ScrollHost } from './scrollHost';
 import { fontSize, radius, spacing, touch, useTheme } from '@/theme';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -51,48 +53,58 @@ export function Screen({
   header?: ReactNode;
 }) {
   const { colors } = useTheme();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const offset = useRef(0);
+  const [host] = useState<ScrollHost>(() => ({ ref: scrollRef, offset }));
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: header ? colors.header : colors.background }}
       edges={edges}
     >
       {scroll ? (
-        <ScrollView
-          style={{ backgroundColor: colors.background }}
-          contentContainerStyle={[
-            styles.screenContent,
-            header ? { paddingTop: 0 } : null,
-            contentStyle,
-          ]}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={refreshControl}
-        >
-          {header ? (
-            <View
-              style={{
-                backgroundColor: colors.header,
-                marginHorizontal: -spacing.lg,
-                marginBottom: -HEADER_OVERLAP - spacing.md,
-                paddingHorizontal: spacing.lg,
-                paddingBottom: HEADER_OVERLAP + spacing.lg,
-              }}
-            >
-              {/* Al jalar hacia abajo en iPhone se sigue viendo celeste */}
+        <ScrollHostContext.Provider value={host}>
+          <ScrollView
+            ref={scrollRef}
+            onScroll={(e) => {
+              offset.current = e.nativeEvent.contentOffset.y;
+            }}
+            scrollEventThrottle={32}
+            style={{ backgroundColor: colors.background }}
+            contentContainerStyle={[
+              styles.screenContent,
+              header ? { paddingTop: 0 } : null,
+              contentStyle,
+            ]}
+            keyboardShouldPersistTaps="handled"
+            refreshControl={refreshControl}
+          >
+            {header ? (
               <View
                 style={{
-                  position: 'absolute',
-                  top: -600,
-                  left: 0,
-                  right: 0,
-                  height: 600,
                   backgroundColor: colors.header,
+                  marginHorizontal: -spacing.lg,
+                  marginBottom: -HEADER_OVERLAP - spacing.md,
+                  paddingHorizontal: spacing.lg,
+                  paddingBottom: HEADER_OVERLAP + spacing.lg,
                 }}
-              />
-              {header}
-            </View>
-          ) : null}
-          {children}
-        </ScrollView>
+              >
+                {/* Al jalar hacia abajo en iPhone se sigue viendo celeste */}
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: -600,
+                    left: 0,
+                    right: 0,
+                    height: 600,
+                    backgroundColor: colors.header,
+                  }}
+                />
+                {header}
+              </View>
+            ) : null}
+            {children}
+          </ScrollView>
+        </ScrollHostContext.Provider>
       ) : (
         <View style={[{ flex: 1 }, styles.screenContent, contentStyle]}>{children}</View>
       )}
