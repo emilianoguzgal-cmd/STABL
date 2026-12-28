@@ -133,4 +133,5 @@ Probar en el iPhone: crea una cuenta con un correo tuyo y revisa que llegue "Tu 
 - Guías: se desplazan hasta el elemento antes de iluminarlo.
 - Diseño: pesos enteros, escala de letra corta, encabezado del Home en una línea.
 - Pruebas: 690 unitarias y 55 de integración pasan; typecheck y lint limpios.
+- Publicado en EAS (preview): 43c8f766.
 - Pendiente tuyo: desplegar `banxico-fx` (`npx supabase functions deploy banxico-fx`).
