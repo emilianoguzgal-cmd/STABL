@@ -31,7 +31,14 @@ import { useCurrentSummary } from '@/features/data/useSummary';
 import { useGoalsPlan } from '@/features/goals/useGoalsPlan';
 import { useMoneyText } from '@/features/privacy';
 import { track } from '@/lib/analytics';
-import { activeMsi, canIAfford, formatShortDate, type AffordMode } from '@/lib/finance';
+import {
+  activeMsi,
+  affordHeadline,
+  canIAfford,
+  formatShortDate,
+  periodWords,
+  type AffordMode,
+} from '@/lib/finance';
 import type { Cents } from '@/lib/money';
 import { useHasFeature } from '@/lib/plan';
 import { fontSize, spacing, useTheme, radius } from '@/theme';
@@ -93,8 +100,13 @@ function Calculator() {
           card: usesCard && selected ? selected : undefined,
           goals,
           msiMonthlyNow: msiNow,
+          plan: cs.plan?.input,
         })
       : null;
+  const next = periodWords(cs.plan?.noun ?? 'quincena').next.toLowerCase();
+  const headline = result
+    ? affordHeadline(result, usesCard && selected ? selected.row.name : null, next, money)
+    : '';
 
   const save = async (category: Category) => {
     if (!result || amount === null) return;
@@ -196,16 +208,39 @@ function Calculator() {
 
       {result ? (
         <Card style={{ gap: spacing.md }}>
-          <Row gap={spacing.sm}>
+          <Row gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
             <Icon
               name={result.fits ? 'checkmark-circle' : 'alert-circle'}
-              color={result.fits ? colors.positive : colors.warning}
+              color={result.fits ? colors.positive : colors.owed}
               size={24}
             />
             <T variant="subtitle" style={{ flex: 1 }}>
-              {result.fits ? 'Te alcanza' : `Te faltarían ${money(result.shortfall)}`}
+              {headline}
             </T>
           </Row>
+          {result.card?.limitUnknown && selected ? (
+            <Banner
+              tone="neutral"
+              icon="information-circle"
+              title={`No tienes el límite de ${selected.row.name}`}
+              body="Agrégalo para revisar si la compra cabe."
+              action={
+                <Button
+                  title="Agregar límite"
+                  small
+                  variant="secondary"
+                  onPress={() =>
+                    router.push({ pathname: '/tarjetas/editar', params: { id: selected.row.id } })
+                  }
+                />
+              }
+            />
+          ) : null}
+          {result.card && result.card.available !== null && result.reason !== 'limite' ? (
+            <T variant="caption">
+              Disponible en {selected?.row.name}: {money(Math.max(0, result.card.available))}
+            </T>
+          ) : null}
           <Row style={{ justifyContent: 'space-between' }}>
             <T>Saldo libre</T>
             <Row gap={spacing.sm}>
@@ -214,6 +249,11 @@ function Calculator() {
               <Money cents={result.saldoAfter} weight="800" />
             </Row>
           </Row>
+          {result.reserveAfter > 0 ? (
+            <T variant="caption">
+              Incluye {money(result.reserveAfter)} apartados para {next}.
+            </T>
+          ) : null}
           <Divider />
           <Row gap={spacing.sm} style={{ alignItems: 'flex-start' }}>
             <Icon name="flag-outline" size={18} color={colors.link} />
@@ -231,7 +271,7 @@ function Calculator() {
               <T style={{ flex: 1 }}>
                 {result.msi
                   ? `Primera mensualidad el ${formatShortDate(result.card.dueDate)}`
-                  : `Lo pagas el ${formatShortDate(result.card.dueDate)}: tu estado queda en ${money(result.card.statementAfter)}`}
+                  : `Se paga el ${formatShortDate(result.card.dueDate)}. Tu estado de ${selected?.row.name ?? 'la tarjeta'} queda en ${money(result.card.statementAfter)}.`}
               </T>
             </Row>
           ) : null}

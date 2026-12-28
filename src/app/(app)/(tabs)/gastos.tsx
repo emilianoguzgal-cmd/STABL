@@ -17,7 +17,7 @@ import {
   Segmented,
   T,
 } from '@/components/ui';
-import { toFinanceTemplate, type TemplateRow } from '@/features/data/mappers';
+import { periodConfigOf, toFinanceTemplate, type TemplateRow } from '@/features/data/mappers';
 import { useCategories, useGroups, useProfile, useTemplates } from '@/features/data/queries';
 import { useMoneyText } from '@/features/privacy';
 import { EMPTY_TEXT, KIND_HELP, KIND_OPTIONS, KIND_SINGULAR } from '@/features/templates/kinds';
@@ -28,6 +28,8 @@ import {
   nextDueDate,
   todayIn,
   type TemplateKind,
+  periodNoun,
+  periodsPerYear,
 } from '@/lib/finance';
 import { roundPesos } from '@/lib/money';
 import { useIsPro } from '@/lib/plan';
@@ -57,7 +59,8 @@ export default function Gastos() {
 
   const p = profile.data;
   const today = todayIn(p.timezone);
-  const noun = p.period_type === 'quincenal' ? 'quincena' : 'mes';
+  const config = periodConfigOf(p);
+  const noun = periodNoun(config);
   const active = templates.data.filter((t) => t.is_active);
   const ofKind = (k: TemplateKind) => active.filter((t) => t.kind === k);
   const items = ofKind(kind);
@@ -65,7 +68,7 @@ export default function Gastos() {
   // Cuánto se va al mes, aproximado (recibos con su último monto; presupuestos por periodo)
   const monthly = (t: TemplateRow) =>
     t.kind === 'variable'
-      ? t.amount * (p.period_type === 'quincenal' ? 2 : 1)
+      ? roundPesos((t.amount * periodsPerYear(config)) / 12)
       : roundPesos(annualAmount(toFinanceTemplate(t)) / 12);
   const kindMonthly = items.reduce((acc, t) => acc + monthly(t), 0);
 

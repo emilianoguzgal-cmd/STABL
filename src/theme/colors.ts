@@ -25,6 +25,8 @@ export interface Palette {
   warningSoft: string;
   /** Coral suave: montos por pagar (no es alerta; siempre con signo −) */
   owed: string;
+  /** Fondo suave del coral (avisos de "Por pagar" y apartado) */
+  owedSoft: string;
   /** Rojo: SOLO vencido y sobregiro (siempre con signo o ícono) */
   danger: string;
   dangerSoft: string;
@@ -62,6 +64,7 @@ export const lightPalette: Palette = {
   warning: '#8A5A00',
   warningSoft: '#FDF3DC',
   owed: '#BD4A34',
+  owedSoft: '#FCEBE6',
   danger: '#B93131',
   dangerSoft: '#FBE6E6',
   tabBar: '#FFFFFF',
@@ -90,6 +93,7 @@ export const darkPalette: Palette = {
   warning: '#F0B43C',
   warningSoft: '#3A2E12',
   owed: '#F2937C',
+  owedSoft: '#3A211B',
   danger: '#F07272',
   dangerSoft: '#3D1C1E',
   tabBar: '#121E28',

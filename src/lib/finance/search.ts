@@ -190,9 +190,9 @@ export function filterChips(
   if (f.date) {
     const label =
       f.date.preset === 'periodo'
-        ? names.periodNoun === 'quincena'
-          ? 'Esta quincena'
-          : 'Este periodo'
+        ? names.periodNoun === 'mes'
+          ? 'Este periodo'
+          : `Esta ${names.periodNoun}`
         : f.date.preset === 'mes'
           ? 'Este mes'
           : `${names.date(f.date.from)} – ${names.date(f.date.to)}`;

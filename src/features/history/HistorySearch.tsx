@@ -190,7 +190,7 @@ export function FilterPanel({
       <T variant="label">Fecha</T>
       <Row style={{ flexWrap: 'wrap' }}>
         <OptionPill
-          label={periodNoun === 'quincena' ? 'Esta quincena' : 'Este periodo'}
+          label={periodNoun === 'mes' ? 'Este periodo' : `Esta ${periodNoun}`}
           selected={filters.date?.preset === 'periodo'}
           onPress={() => {
             setShowRange(false);

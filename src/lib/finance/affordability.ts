@@ -7,7 +7,7 @@ import {
   type CreditCard,
   type Statement,
 } from './cards';
-import { clampedDate, parseISODate } from './dates';
+import { clampedDate, formatShortDate, parseISODate } from './dates';
 import { periodOf, planPeriod, planReserve, upcomingPeriods, type PeriodPlanInput } from './plan';
 import { computePeriodSummary } from './summary';
 import type { ISODate, SummaryInput } from './types';
@@ -240,4 +240,31 @@ export function goalsPlanRemaining(
   return sumCents(
     goals.map((g) => (g.perPeriod ? Math.max(0, g.perPeriod - g.contributedThisPeriod) : 0)),
   );
+}
+
+/**
+ * Frase principal de "¿Me alcanza?". `money` da formato (pesos enteros).
+ * `next` es "la próxima quincena" (o semana, catorcena, mes), en minúsculas.
+ */
+export function affordHeadline(
+  r: Pick<AffordResult, 'fits' | 'reason' | 'shortfall' | 'card'>,
+  cardName: string | null,
+  next: string,
+  money: (c: Cents) => string,
+): string {
+  if (r.fits) return r.card ? 'Te alcanza y cabe en tu tarjeta' : 'Te alcanza';
+  switch (r.reason) {
+    case 'limite':
+      return `No te alcanza. En ${cardName ?? 'tu tarjeta'} te quedan ${money(
+        Math.max(0, r.card?.available ?? 0),
+      )}.`;
+    case 'pago':
+      return `Cabe en tu tarjeta, pero el ${formatShortDate(
+        r.card?.dueDate ?? '',
+      )} te faltarían ${money(r.shortfall)} para pagarla.`;
+    case 'despues':
+      return `Hoy sí, pero ${next} te faltarían ${money(r.shortfall)}.`;
+    default:
+      return `No te alcanza. Te faltarían ${money(r.shortfall)}.`;
+  }
 }

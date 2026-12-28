@@ -18,7 +18,7 @@ import {
 import { categoryOf, txLabel } from '@/features/data/labels';
 import { useCategories, useTemplates } from '@/features/data/queries';
 import { useCurrentSummary } from '@/features/data/useSummary';
-import { formatShortDate } from '@/lib/finance';
+import { formatShortDate, isWithin, periodWords } from '@/lib/finance';
 import { fontSize, spacing, useTheme } from '@/theme';
 
 /**
@@ -38,6 +38,10 @@ export default function PorPagar() {
     .filter((t) => t.type === 'gasto' && t.status === 'pendiente')
     .sort((a, b) => a.date.localeCompare(b.date));
   const budgets = summary.variables.filter((v) => v.remaining > 0);
+  const words = periodWords(cs.plan?.noun ?? 'quincena');
+  const inPeriod = (date: string) =>
+    (!!cs.period && isWithin(date, cs.period.start_date, cs.period.end_date)) ||
+    date < (cs.period?.start_date ?? '');
   const isBill = (templateId: string | null) =>
     !!templateId && templates.data.find((x) => x.id === templateId)?.kind === 'recibo';
 
@@ -98,27 +102,54 @@ export default function PorPagar() {
         </>
       ) : null}
 
-      {cs.cardDues.length > 0 ? (
+      {cs.cardDebts.length > 0 ? (
         <>
           <SectionTitle>Tarjetas</SectionTitle>
           <Card style={{ paddingVertical: 0 }}>
-            {cs.cardDues.map((d, i) => (
-              <View key={`${d.cardId}-${d.cutDate}`}>
-                {i > 0 ? <Divider /> : null}
-                <ListItem
-                  title={d.cardName}
-                  subtitle={`Paga antes del ${formatShortDate(d.dueDate)}`}
-                  left={<CategoryIcon icon="card" color={colors.primary} />}
-                  right={<Money cents={d.amount} />}
-                  onPress={() =>
-                    router.push({
-                      pathname: '/tarjetas/pagar',
-                      params: { id: d.cardId, cut: d.cutDate },
-                    })
-                  }
-                />
-              </View>
-            ))}
+            {cs.cardDebts.map((d, i) => {
+              const now = inPeriod(d.dueDate);
+              return (
+                <View key={`${d.cardId}-${d.cutDate}`}>
+                  {i > 0 ? <Divider /> : null}
+                  <ListItem
+                    title={d.cardName}
+                    subtitle={
+                      now
+                        ? `Vence ${formatShortDate(d.dueDate)}`
+                        : `Vence ${formatShortDate(d.dueDate)} · otra ${words.noun === 'mes' ? 'fecha' : words.noun}`
+                    }
+                    left={<CategoryIcon icon="card" color={colors.primary} />}
+                    right={<Money cents={d.amount} tone={now ? undefined : 'muted'} />}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/tarjetas/pagar',
+                        params: { id: d.cardId, cut: d.cutDate },
+                      })
+                    }
+                  />
+                </View>
+              );
+            })}
+          </Card>
+          {cs.cardDebts.some((d) => !inPeriod(d.dueDate)) ? (
+            <T variant="caption">
+              Lo que vence después no se resta hoy. Si ese día no alcanza, se aparta desde ahora.
+            </T>
+          ) : null}
+        </>
+      ) : null}
+
+      {summary.committedReserve > 0 ? (
+        <>
+          <SectionTitle>Apartado</SectionTitle>
+          <Card style={{ paddingVertical: 0 }}>
+            <ListItem
+              title={`Para ${words.next.toLowerCase()}`}
+              left={<CategoryIcon icon="lock-closed" color={colors.owed} />}
+              right={<Money cents={summary.committedReserve} />}
+              onPress={() => router.push('/plan')}
+              chevron
+            />
           </Card>
         </>
       ) : null}
@@ -192,7 +223,8 @@ export default function PorPagar() {
 
       {pending.length === 0 &&
       budgets.length === 0 &&
-      cs.cardDues.length === 0 &&
+      cs.cardDebts.length === 0 &&
+      summary.committedReserve === 0 &&
       summary.committedAnnual === 0 &&
       summary.committedLoans === 0 &&
       summary.committedShared === 0 ? (

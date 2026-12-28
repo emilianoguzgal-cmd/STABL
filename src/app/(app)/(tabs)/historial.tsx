@@ -163,10 +163,8 @@ export default function Historial() {
     );
   }
 
-  const pastPeriod =
-    periodNoun(periodConfigOf(profile.data)) === 'quincena'
-      ? 'la quincena pasada'
-      : 'el mes pasado';
+  const nounNow = periodNoun(periodConfigOf(profile.data));
+  const pastPeriod = nounNow === 'mes' ? 'el mes pasado' : `la ${nounNow} pasada`;
   const maxCat = Math.max(1, ...(data?.report.byCategory.map((c) => c.amount) ?? [1]));
   const firstDow = (dayOfWeek(period.start_date) + 6) % 7; // lunes = 0
   // El calendario abre con un día elegido (hoy, o el último del periodo) para no necesitar instrucciones

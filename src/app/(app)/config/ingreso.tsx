@@ -3,12 +3,13 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import { LoadState } from '@/components/LoadState';
-import { DayPicker } from '@/components/DayPicker';
 import { MoneyInput } from '@/components/MoneyInput';
+import { PeriodPicker } from '@/components/PeriodPicker';
 import { Banner, Button, Card, OptionPill, Row, Screen, T } from '@/components/ui';
-import type { Profile } from '@/features/data/mappers';
+import { periodConfigOf, type Profile } from '@/features/data/mappers';
 import { updateIncomeAndPeriod } from '@/features/data/profileMutations';
 import { useProfile } from '@/features/data/queries';
+import { periodConfigProblem, periodNoun, todayIn, type PeriodConfig } from '@/lib/finance';
 import type { Cents } from '@/lib/money';
 import { spacing } from '@/theme';
 
@@ -23,20 +24,20 @@ function Form({ profile }: { profile: Profile }) {
   const qc = useQueryClient();
   const [incomeType, setIncomeType] = useState(profile.income_type);
   const [amount, setAmount] = useState<Cents | null>(profile.income_amount);
-  const [periodType, setPeriodType] = useState(profile.period_type);
-  const [day1, setDay1] = useState(profile.period_start_day1);
-  const [day2, setDay2] = useState(profile.period_start_day2);
+  const [period, setPeriod] = useState<PeriodConfig>(periodConfigOf(profile));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const noun = periodType === 'quincenal' ? 'quincena' : 'mes';
+  const noun = periodNoun(period);
+  const today = todayIn(profile.timezone);
 
   const save = async () => {
     if (amount === null || (incomeType === 'fijo' && amount <= 0)) {
       setError('Escribe el monto de tu ingreso.');
       return;
     }
-    if (periodType === 'quincenal' && day1 === day2) {
-      setError('Elige dos días distintos.');
+    const problem = periodConfigProblem(period);
+    if (problem) {
+      setError(problem);
       return;
     }
     setBusy(true);
@@ -45,10 +46,7 @@ function Form({ profile }: { profile: Profile }) {
         profile,
         incomeType,
         incomeAmount: amount,
-        period:
-          periodType === 'mensual'
-            ? { type: 'mensual', startDay: day1 }
-            : { type: 'quincenal', startDay1: day1, startDay2: day2 },
+        period,
       });
       await qc.invalidateQueries();
       router.back();
@@ -91,31 +89,11 @@ function Form({ profile }: { profile: Profile }) {
         </T>
       </Card>
       <Card style={{ gap: spacing.md }}>
-        <T variant="label">Periodo</T>
-        <Row>
-          <OptionPill
-            label="Quincenal"
-            selected={periodType === 'quincenal'}
-            onPress={() => {
-              setPeriodType('quincenal');
-              if (day1 === day2) setDay2(16);
-            }}
-          />
-          <OptionPill
-            label="Mensual"
-            selected={periodType === 'mensual'}
-            onPress={() => setPeriodType('mensual')}
-          />
-        </Row>
-        {periodType === 'mensual' ? (
-          <DayPicker label="Día de inicio" value={day1} onChange={setDay1} />
-        ) : (
-          <>
-            <DayPicker label="Inicio de la primera quincena" value={day1} onChange={setDay1} />
-            <DayPicker label="Inicio de la segunda quincena" value={day2} onChange={setDay2} />
-          </>
-        )}
-        <T variant="caption">Si el día no existe en el mes, usamos el último día.</T>
+        <T variant="label">Cada cuánto cobras</T>
+        <PeriodPicker value={period} onChange={setPeriod} today={today} />
+        {period.type === 'mensual' || period.type === 'quincenal' ? (
+          <T variant="caption">Si el día no existe en el mes, usamos el último día.</T>
+        ) : null}
       </Card>
       <Card style={{ gap: 4 }}>
         <T variant="label">Moneda</T>

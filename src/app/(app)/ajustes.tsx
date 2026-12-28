@@ -26,6 +26,8 @@ import { GuideTarget, useGuide, useGuides } from '@/features/guides/GuideProvide
 import { useOfflineStatus } from '@/features/offline/OfflineProvider';
 import { useProfile } from '@/features/data/queries';
 import { usePlanControls } from '@/lib/plan';
+import { periodConfigOf } from '@/features/data/mappers';
+import { periodSummaryLabel } from '@/lib/finance';
 import { useTheme, type ThemeMode } from '@/theme';
 import { spacing } from '@/theme';
 
@@ -76,11 +78,7 @@ export default function Ajustes() {
   const p = profile.data;
   useGuide('ajustes', !!p);
   const incomeSubtitle = p
-    ? `${p.income_type === 'fijo' ? 'Fijo' : 'Variable'} · ${
-        p.period_type === 'quincenal'
-          ? `quincenal (días ${p.period_start_day1} y ${p.period_start_day2})`
-          : `mensual (día ${p.period_start_day1})`
-      }`
+    ? `${p.income_type === 'fijo' ? 'Fijo' : 'Variable'} · ${periodSummaryLabel(periodConfigOf(p))}`
     : undefined;
 
   const doExport = async () => {

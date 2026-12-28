@@ -58,6 +58,7 @@ export default function AppLayout() {
           name="por-pagar"
           options={{ ...header, title: 'Tu Saldo libre', presentation: 'modal' }}
         />
+        <Stack.Screen name="plan" options={{ ...header, title: 'Plan' }} />
         <Stack.Screen
           name="ajuste-saldo"
           options={{ ...header, title: 'Editar saldo', presentation: 'modal' }}

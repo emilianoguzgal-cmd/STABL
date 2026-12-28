@@ -21,7 +21,14 @@ import {
   T,
 } from '@/components/ui';
 import { useUserId } from '@/features/auth/AuthProvider';
-import type { Category, GroupRow, PeriodRow, Profile, TemplateRow } from '@/features/data/mappers';
+import {
+  periodConfigOf,
+  type Category,
+  type GroupRow,
+  type PeriodRow,
+  type Profile,
+  type TemplateRow,
+} from '@/features/data/mappers';
 import { deactivateTemplate, saveTemplate } from '@/features/data/mutations';
 import {
   useCategories,
@@ -43,6 +50,7 @@ import {
   parseISODate,
   todayIn,
   type TemplateKind,
+  periodNoun,
 } from '@/lib/finance';
 import { spacing, useTheme } from '@/theme';
 
@@ -178,7 +186,7 @@ function Form({ existing, defaultKind, data }: FormProps) {
     ]);
   };
 
-  const noun = data.profile.period_type === 'quincenal' ? 'quincena' : 'mes';
+  const noun = periodNoun(periodConfigOf(data.profile));
 
   return (
     <Screen edges={[]}>

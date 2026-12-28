@@ -5,6 +5,9 @@ import {
   getPeriodForDate,
   getPreviousPeriod,
   periodsToCreate,
+  defaultPeriodConfig,
+  paydayChoices,
+  periodConfigProblem,
   periodLength,
   periodNoun,
   periodWords,
@@ -230,5 +233,20 @@ describe('ingreso semanal y catorcenal', () => {
     expect(periodWords('catorcena').this).toBe('Esta catorcena');
     expect(periodWords('mes').next).toBe('El próximo mes');
     expect(periodWords('quincena').plural).toBe('quincenas');
+  });
+});
+
+describe('elegir la frecuencia del ingreso', () => {
+  it('días de pago para elegir y configuración por defecto', () => {
+    expect(paydayChoices('semanal', '2026-12-28')).toHaveLength(7);
+    expect(paydayChoices('catorcenal', '2026-12-28')[13]).toBe('2026-12-15');
+    expect(defaultPeriodConfig('catorcenal', '2026-12-28')).toEqual({
+      type: 'catorcenal',
+      anchor: '2026-12-28',
+    });
+    expect(periodConfigProblem({ type: 'quincenal', startDay1: 5, startDay2: 5 })).toBe(
+      'Elige dos días distintos.',
+    );
+    expect(periodConfigProblem({ type: 'semanal', anchor: '2026-12-28' })).toBeNull();
   });
 });

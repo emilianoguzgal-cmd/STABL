@@ -1,4 +1,4 @@
-import { addDays, clampedDate, diffDays, parseISODate } from './dates';
+import { addDays, clampedDate, dayOfWeek, diffDays, formatShortDate, parseISODate } from './dates';
 import type { ISODate, PeriodConfig, PeriodRange } from './types';
 
 type MonthlyConfig = Extract<PeriodConfig, { type: 'mensual' | 'quincenal' }>;
@@ -161,3 +161,66 @@ export function periodWords(noun: PeriodNoun): PeriodWords {
 export function typicalLength(config: PeriodConfig): number {
   return fixedLength(config) ?? (config.type === 'quincenal' ? 15 : 30);
 }
+
+export const PERIOD_TYPE_LABELS: Record<PeriodConfig['type'], string> = {
+  semanal: 'Semanal',
+  catorcenal: 'Catorcenal',
+  quincenal: 'Quincenal',
+  mensual: 'Mensual',
+};
+
+/** Fechas para elegir el último día de pago: hoy y los 6 (semanal) o 13 (catorcenal) anteriores. */
+export function paydayChoices(type: 'semanal' | 'catorcenal', today: ISODate): ISODate[] {
+  const n = type === 'semanal' ? 7 : 14;
+  return Array.from({ length: n }, (_, i) => addDays(today, -i));
+}
+
+/** Configuración por defecto al cambiar de frecuencia. */
+export function defaultPeriodConfig(type: PeriodConfig['type'], today: ISODate): PeriodConfig {
+  switch (type) {
+    case 'mensual':
+      return { type, startDay: 1 };
+    case 'quincenal':
+      return { type, startDay1: 1, startDay2: 16 };
+    default:
+      return { type, anchor: today };
+  }
+}
+
+/** Qué falta para poder guardar la configuración (null si está bien). */
+export function periodConfigProblem(config: PeriodConfig): string | null {
+  if (config.type === 'quincenal' && config.startDay1 === config.startDay2) {
+    return 'Elige dos días distintos.';
+  }
+  return null;
+}
+
+/** Periodos al año (para pasar presupuestos por periodo a "al mes"). */
+export function periodsPerYear(config: PeriodConfig): number {
+  switch (config.type) {
+    case 'semanal':
+      return 52;
+    case 'catorcenal':
+      return 26;
+    case 'quincenal':
+      return 24;
+    default:
+      return 12;
+  }
+}
+
+/** "quincenal (días 1 y 16)", "semanal (los viernes)", "catorcenal (cobras el 4 dic)". */
+export function periodSummaryLabel(config: PeriodConfig): string {
+  switch (config.type) {
+    case 'quincenal':
+      return `quincenal (días ${config.startDay1} y ${config.startDay2})`;
+    case 'mensual':
+      return `mensual (día ${config.startDay})`;
+    case 'semanal':
+      return `semanal (los ${WEEKDAY_PLURAL[dayOfWeek(config.anchor)] ?? 'días de pago'})`;
+    default:
+      return `catorcenal (cada 14 días desde el ${formatShortDate(config.anchor)})`;
+  }
+}
+
+const WEEKDAY_PLURAL = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];

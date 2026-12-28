@@ -51,6 +51,9 @@ import { track } from '@/lib/analytics';
 import { useHasFeature } from '@/lib/plan';
 import {
   budgetTone,
+  cardDebtSummary,
+  periodWords,
+  reserveNotice,
   buildUpcoming,
   dayOfWeek,
   diffDays,
@@ -186,15 +189,36 @@ export default function Inicio() {
   type HomeRow = (typeof derived.upcoming)[number] | { kind: 'card'; date: string; due: CardDue };
   const upcomingRows: HomeRow[] = [
     ...derived.upcoming,
-    ...cs.cardDues.map((due) => ({ kind: 'card' as const, date: due.dueDate, due })),
+    ...cs.cardDebts.map((due) => ({ kind: 'card' as const, date: due.dueDate, due })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
   // Proyección (Pro): ¿a este ritmo se acaba el dinero antes de cobrar?
   const runOut = canProject && cs.input ? projectRunOut(cs.input) : null;
 
+  // Plan de periodos: si uno que viene no alcanza, cuánto apartar de este
+  const words = periodWords(cs.plan?.noun ?? 'quincena');
+  const reserveText = cs.plan ? reserveNotice(cs.plan.reserve, cs.plan.noun, money) : null;
+  const cardDebt = cardDebtSummary(cs.cardDebts);
+
   // Un solo aviso a la vez, el más útil primero, para no empujar los pagos hacia abajo
   let notice: ReactNode = null;
-  if (runOut && !withdrawal) {
+  if (reserveText) {
+    notice = (
+      <Banner
+        tone="owed"
+        icon="alert-circle"
+        title={reserveText}
+        action={
+          <Button
+            title={`Ver ${words.plural}`}
+            small
+            variant="secondary"
+            onPress={() => router.push('/plan')}
+          />
+        }
+      />
+    );
+  } else if (runOut && !withdrawal) {
     notice = (
       <Banner
         tone="warning"
@@ -324,6 +348,21 @@ export default function Inicio() {
                     </Row>
                   </View>
                 </Row>
+                {cardDebt || summary.committedReserve > 0 ? (
+                  <View style={{ gap: 2, marginTop: spacing.md }}>
+                    {cardDebt ? (
+                      <T variant="caption">
+                        Tarjetas: {money(cardDebt.total)} · vence{' '}
+                        {formatShortDate(cardDebt.nextDue)}
+                      </T>
+                    ) : null}
+                    {summary.committedReserve > 0 ? (
+                      <T variant="caption">
+                        Apartado para {words.next.toLowerCase()}: {money(summary.committedReserve)}
+                      </T>
+                    ) : null}
+                  </View>
+                ) : null}
               </Pressable>
             </GuideTarget>
           }

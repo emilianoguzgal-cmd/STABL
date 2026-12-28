@@ -1,5 +1,5 @@
 import { formatMoney, pesos } from '../../money';
-import { canIAfford } from '../affordability';
+import { affordHeadline, canIAfford } from '../affordability';
 import { buildStatements, cardDebtSummary, currentCardDebts, type CreditCard } from '../cards';
 import {
   buildPeriodPlan,
@@ -335,5 +335,40 @@ describe('compras con tarjeta como deuda', () => {
       hoy,
     );
     expect(debts.map((d) => d.amount)).toEqual([pesos(400)]);
+  });
+});
+
+describe('frase de ¿Me alcanza?', () => {
+  const base = { fits: false, shortfall: pesos(200) };
+  const card = {
+    cutDate: '2027-01-26',
+    dueDate: '2027-02-05',
+    statementAfter: 0,
+    dueThisPeriod: false,
+    limitUnknown: false,
+    available: pesos(300),
+    payShortfall: 0,
+  };
+  it('dice por qué no alcanza, corto', () => {
+    expect(
+      affordHeadline({ ...base, reason: 'limite', card }, 'Nu', 'la próxima quincena', money),
+    ).toBe('No te alcanza. En Nu te quedan $300.');
+    expect(
+      affordHeadline(
+        { ...base, reason: 'pago', card, shortfall: pesos(1500) },
+        'Nu',
+        'la próxima quincena',
+        money,
+      ),
+    ).toBe('Cabe en tu tarjeta, pero el 5 feb te faltarían $1,500 para pagarla.');
+    expect(affordHeadline({ ...base, reason: 'saldo' }, null, 'la próxima quincena', money)).toBe(
+      'No te alcanza. Te faltarían $200.',
+    );
+    expect(affordHeadline({ ...base, reason: 'despues' }, null, 'la próxima semana', money)).toBe(
+      'Hoy sí, pero la próxima semana te faltarían $200.',
+    );
+    expect(affordHeadline({ fits: true, reason: null, shortfall: 0 }, null, '', money)).toBe(
+      'Te alcanza',
+    );
   });
 });

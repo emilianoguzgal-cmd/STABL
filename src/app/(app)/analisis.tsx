@@ -29,6 +29,7 @@ import {
   getPreviousPeriod,
   monthlyTrend,
   periodNoun,
+  periodWords,
   topChanges,
 } from '@/lib/finance';
 import { fontSize, spacing, useTheme } from '@/theme';
@@ -97,7 +98,9 @@ function Analysis() {
 
   return (
     <>
-      <SectionTitle>Esta {noun} vs la anterior</SectionTitle>
+      <SectionTitle>
+        {periodWords(noun).this} vs {noun === 'mes' ? 'el anterior' : 'la anterior'}
+      </SectionTitle>
       <GuideTarget id="analisis.comparar">
         <Card style={{ gap: spacing.sm }}>
           <T variant="caption">
@@ -126,7 +129,10 @@ function Analysis() {
               </T>
             </Row>
           ) : compare.previous === 0 ? (
-            <T variant="caption">Aún no hay {noun} anterior para comparar.</T>
+            <T variant="caption">
+              Aún no hay {noun === 'mes' ? 'un mes anterior' : `una ${noun} anterior`} para
+              comparar.
+            </T>
           ) : (
             <T>Igual que la anterior</T>
           )}

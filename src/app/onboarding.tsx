@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, Switch, View } from 'react-native';
 
 import { DayPicker } from '@/components/DayPicker';
 import { Logo } from '@/components/Logo';
 import { Money } from '@/components/Money';
 import { MoneyInput } from '@/components/MoneyInput';
+import { PeriodPicker } from '@/components/PeriodPicker';
 import { SaldoCard } from '@/components/SaldoCard';
 import {
   Banner,
@@ -40,6 +41,8 @@ import {
   FREQUENCY_LABELS,
   parseISODate,
   isScheduledKind,
+  periodConfigProblem,
+  periodNoun as nounOf,
   todayIn,
   type PeriodConfig,
   type PeriodSummary,
@@ -60,11 +63,13 @@ export default function Onboarding() {
 
   // Paso 1
   const [incomeType, setIncomeType] = useState<'fijo' | 'variable'>('fijo');
-  const [periodType, setPeriodType] = useState<'quincenal' | 'mensual'>('quincenal');
+  const [periodConfig, setPeriodConfig] = useState<PeriodConfig>({
+    type: 'quincenal',
+    startDay1: 1,
+    startDay2: 16,
+  });
+  const periodType = periodConfig.type;
   const [income, setIncome] = useState<Cents | null>(null);
-  const [day1, setDay1] = useState(1);
-  const [day2, setDay2] = useState(16);
-  const [monthDay, setMonthDay] = useState(1);
 
   // Paso 2
   const [openDay, setOpenDay] = useState<string | null>(null);
@@ -90,14 +95,7 @@ export default function Onboarding() {
       .catch(() => setBioAvailable(false));
   }, []);
 
-  const periodNoun = periodType === 'quincenal' ? 'quincena' : 'mes';
-  const periodConfig: PeriodConfig = useMemo(
-    () =>
-      periodType === 'mensual'
-        ? { type: 'mensual', startDay: monthDay }
-        : { type: 'quincenal', startDay1: day1, startDay2: day2 },
-    [periodType, monthDay, day1, day2],
-  );
+  const periodNoun = nounOf(periodConfig);
 
   const next = async () => {
     setError(null);
@@ -110,8 +108,9 @@ export default function Onboarding() {
         );
         return;
       }
-      if (periodType === 'quincenal' && day1 === day2) {
-        setError('Elige dos días distintos para tus quincenas.');
+      const problem = periodConfigProblem(periodConfig);
+      if (problem) {
+        setError(problem);
         return;
       }
       setStep(2);
@@ -244,39 +243,10 @@ export default function Onboarding() {
             </Card>
             <Card style={{ gap: spacing.md }}>
               <T style={{ fontWeight: '600' }}>¿Cada cuándo cobras?</T>
-              <Row style={{ flexWrap: 'wrap' }}>
-                <OptionPill
-                  label="Cada quincena"
-                  selected={periodType === 'quincenal'}
-                  onPress={() => setPeriodType('quincenal')}
-                />
-                <OptionPill
-                  label="Cada mes"
-                  selected={periodType === 'mensual'}
-                  onPress={() => setPeriodType('mensual')}
-                />
-              </Row>
-              {periodType === 'mensual' ? (
-                <DayPicker
-                  label="¿Qué día empieza tu mes?"
-                  value={monthDay}
-                  onChange={setMonthDay}
-                />
-              ) : (
-                <>
-                  <DayPicker
-                    label="Primera quincena empieza el día"
-                    value={day1}
-                    onChange={setDay1}
-                  />
-                  <DayPicker
-                    label="Segunda quincena empieza el día"
-                    value={day2}
-                    onChange={setDay2}
-                  />
-                </>
-              )}
-              {day1 >= 29 || (periodType === 'quincenal' && day2 >= 29) ? (
+              <PeriodPicker value={periodConfig} onChange={setPeriodConfig} today={todayIn()} />
+              {(periodConfig.type === 'mensual' && periodConfig.startDay >= 29) ||
+              (periodConfig.type === 'quincenal' &&
+                (periodConfig.startDay1 >= 29 || periodConfig.startDay2 >= 29)) ? (
                 <T variant="caption">Si el día no existe en un mes, usamos el último día.</T>
               ) : null}
             </Card>

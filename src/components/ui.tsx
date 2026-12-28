@@ -395,7 +395,7 @@ export function Spacer({ size = spacing.md }: { size?: number }) {
   return <View style={{ height: size }} />;
 }
 
-export type Tone = 'neutral' | 'positive' | 'warning' | 'danger' | 'primary';
+export type Tone = 'neutral' | 'positive' | 'warning' | 'danger' | 'primary' | 'owed';
 
 export function Chip({
   label,
@@ -413,6 +413,7 @@ export function Chip({
     warning: { bg: colors.warningSoft, fg: colors.warning },
     danger: { bg: colors.dangerSoft, fg: colors.danger },
     primary: { bg: colors.primarySoft, fg: colors.link },
+    owed: { bg: colors.owedSoft, fg: colors.owed },
   };
   const c = map[tone];
   return (
@@ -690,6 +691,7 @@ export function Banner({
     warning: { bg: colors.warningSoft, fg: colors.warning },
     danger: { bg: colors.dangerSoft, fg: colors.danger },
     primary: { bg: colors.primarySoft, fg: colors.link },
+    owed: { bg: colors.owedSoft, fg: colors.owed },
   };
   const c = map[tone];
   return (

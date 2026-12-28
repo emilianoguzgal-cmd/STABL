@@ -24,6 +24,7 @@ import {
   useRecentTransactions,
   useTemplates,
 } from '@/features/data/queries';
+import { useCurrentSummary } from '@/features/data/useSummary';
 import { track } from '@/lib/analytics';
 import {
   addDays,
@@ -47,6 +48,7 @@ export default function RevisionSemanal() {
   const templates = useTemplates();
   const goals = useGoals();
   const movements = useGoalMovements();
+  const cs = useCurrentSummary();
   const tracked = useRef(false);
 
   useEffect(() => {
@@ -81,11 +83,17 @@ export default function RevisionSemanal() {
       today,
       transactions: fx,
       upcoming,
+      // Lo que debes en tarjetas, en su fecha límite
+      cards: cs.cardDebts.map((d) => ({
+        date: d.dueDate,
+        name: `Tarjeta ${d.cardName}`,
+        amount: d.amount,
+      })),
       goals: goals.data
         .filter((g) => !g.is_archived)
         .map((g) => ({ name: g.name, balance: goalBalance(movs, g.id), target: g.target_amount })),
     });
-  }, [profile.data, txs.data, templates.data, goals.data, movements.data]);
+  }, [profile.data, txs.data, templates.data, goals.data, movements.data, cs.cardDebts]);
 
   if (!review) return <LoadState />;
 
@@ -106,7 +114,9 @@ export default function RevisionSemanal() {
       <SectionTitle>La próxima semana</SectionTitle>
       <Card style={{ paddingVertical: 0 }}>
         {review.nextWeek.length === 0 ? (
-          <T style={{ paddingVertical: spacing.lg }}>Nada programado. Semana tranquila.</T>
+          <T style={{ paddingVertical: spacing.lg }}>
+            {review.cardsLater.length > 0 ? 'Nada vence esa semana.' : 'Nada programado.'}
+          </T>
         ) : (
           <>
             {review.nextWeek.map((u, i) => (
@@ -128,6 +138,25 @@ export default function RevisionSemanal() {
           </>
         )}
       </Card>
+
+      {review.cardsLater.length > 0 ? (
+        <>
+          <SectionTitle>Pagos que vienen</SectionTitle>
+          <Card style={{ paddingVertical: 0 }}>
+            {review.cardsLater.map((u, i) => (
+              <View key={`${u.name}-${u.date}`}>
+                {i > 0 ? <Divider /> : null}
+                <ListItem
+                  title={u.name}
+                  subtitle={`Vence ${formatShortDate(u.date)}`}
+                  left={<Icon name="card-outline" />}
+                  right={<Money cents={u.amount} />}
+                />
+              </View>
+            ))}
+          </Card>
+        </>
+      ) : null}
 
       {review.goals.length > 0 ? (
         <>

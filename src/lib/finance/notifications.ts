@@ -104,8 +104,8 @@ function candidatesFor(day: ISODate, input: NotificationPlanInput): Candidate[] 
       priority: 4,
       hour: 9,
       title:
-        input.periodNoun === 'quincena'
-          ? 'Nueva quincena'
+        input.periodNoun && input.periodNoun !== 'mes'
+          ? `Nueva ${input.periodNoun}`
           : `Nuevo ${input.periodNoun ?? 'periodo'}`,
       text: 'Mira cuánto puedes gastar.',
     });
